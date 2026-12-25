@@ -48,7 +48,6 @@ import type { TerminalService } from './terminal'
 import { checkForUpdate } from './updater'
 
 export interface IpcDeps {
-  port: number
   settings: SettingsStore
   pairing: PairingService
   scrcpy: ScrcpyService
@@ -60,7 +59,7 @@ export interface IpcDeps {
 const nothing = z.unknown()
 
 export function registerIpc(deps: IpcDeps): () => void {
-  const { port } = deps
+  const port = () => deps.settings.get().adbPort
   const channels: string[] = []
   const cleanups: Array<() => void> = []
 
@@ -110,14 +109,25 @@ export function registerIpc(deps: IpcDeps): () => void {
   /* ---------------------------------------------------------- settings */
 
   handle(IPC.settingsGet, nothing, () => ok(deps.settings.get()))
-  handle(IPC.settingsUpdate, settingsPatchSchema, (patch) => ok(deps.settings.update(patch)))
+  handle(IPC.settingsUpdate, settingsPatchSchema, async (patch) => {
+    const previousPort = port()
+    const updated = deps.settings.update(patch)
+    if (updated.adbPort !== previousPort) {
+      // Move the private adb server to the newly configured port.
+      await adb.killServer(previousPort)
+      await adb.startServer(updated.adbPort)
+      await deps.snapshot.initialize()
+      void deps.snapshot.refresh(true)
+    }
+    return ok(updated)
+  })
 
   /* --------------------------------------------------------------- adb */
 
-  handle(IPC.mdnsServices, nothing, async () => ok(await adb.mdnsServices(port)))
+  handle(IPC.mdnsServices, nothing, async () => ok(await adb.mdnsServices(port())))
 
   handle(IPC.adbRestart, nothing, async () => {
-    const result = await adb.restartServer(port)
+    const result = await adb.restartServer(port())
     await deps.snapshot.refresh(true)
     return result.ok
       ? ok(null)
@@ -125,7 +135,7 @@ export function registerIpc(deps: IpcDeps): () => void {
   })
 
   handle(IPC.adbConnect, connectSchema, async ({ host, port: targetPort }) => {
-    const result = await adb.adbConnect(port, host, targetPort)
+    const result = await adb.adbConnect(port(), host, targetPort)
     void deps.snapshot.refresh(true)
     return result.ok
       ? ok(result.message)
@@ -133,7 +143,7 @@ export function registerIpc(deps: IpcDeps): () => void {
   })
 
   handle(IPC.adbDisconnect, disconnectSchema, async (input) => {
-    const result = await adb.adbDisconnect(port, input?.address)
+    const result = await adb.adbDisconnect(port(), input?.address)
     void deps.snapshot.refresh(true)
     return result.ok
       ? ok(result.message)
@@ -141,7 +151,7 @@ export function registerIpc(deps: IpcDeps): () => void {
   })
 
   handle(IPC.adbTcpip, tcpipSchema, async ({ serial, port: tcpPort }) => {
-    const result = await adb.adbTcpip(port, serial, tcpPort ?? 5555)
+    const result = await adb.adbTcpip(port(), serial, tcpPort ?? 5555)
     void deps.snapshot.refresh(true)
     return result.ok
       ? ok(result.message)
@@ -152,7 +162,7 @@ export function registerIpc(deps: IpcDeps): () => void {
     IPC.adbUsb,
     z.object({ serial: z.string().trim().min(1).max(255) }),
     async ({ serial }) => {
-      const result = await adb.adbUsb(port, serial)
+      const result = await adb.adbUsb(port(), serial)
       void deps.snapshot.refresh(true)
       return result.ok
         ? ok(result.message)
@@ -161,7 +171,7 @@ export function registerIpc(deps: IpcDeps): () => void {
   )
 
   handle(IPC.adbReboot, rebootSchema, async ({ serial, mode }) => {
-    const result = await adb.adbReboot(port, serial, mode)
+    const result = await adb.adbReboot(port(), serial, mode)
     void deps.snapshot.refresh(true)
     return result.ok
       ? ok(result.message)
@@ -171,13 +181,13 @@ export function registerIpc(deps: IpcDeps): () => void {
   handle(
     IPC.adbProps,
     z.object({ serial: z.string().trim().min(1).max(255) }),
-    async ({ serial }) => ok(await adb.getDeviceProps(port, serial)),
+    async ({ serial }) => ok(await adb.getDeviceProps(port(), serial)),
   )
 
   handle(
     IPC.adbPackages,
     z.object({ serial: z.string().trim().min(1).max(255) }),
-    async ({ serial }) => ok(await adb.listPackages(port, serial)),
+    async ({ serial }) => ok(await adb.listPackages(port(), serial)),
   )
 
   handle(
@@ -185,7 +195,7 @@ export function registerIpc(deps: IpcDeps): () => void {
     z.object({ serial: z.string().trim().min(1).max(255) }),
     async ({ serial }) => {
       try {
-        const target = await adb.captureScreenshot(port, serial, deps.settings.downloadDir())
+        const target = await adb.captureScreenshot(port(), serial, deps.settings.downloadDir())
         return ok(target)
       } catch (error) {
         return err(
@@ -208,7 +218,7 @@ export function registerIpc(deps: IpcDeps): () => void {
   })
 
   handle(IPC.adbInstallApk, apkInstallSchema, async ({ serial, path }) => {
-    const result = await adb.adbInstallApk(port, serial, path)
+    const result = await adb.adbInstallApk(port(), serial, path)
     void deps.snapshot.refresh(true)
     return result.ok
       ? ok(result.message)
@@ -260,7 +270,7 @@ export function registerIpc(deps: IpcDeps): () => void {
   )
   handle(IPC.terminalClose, terminalIdSchema, ({ id }) => deps.terminal.close(id))
   handle(IPC.shellRun, shellRunSchema, async ({ serial, command }) =>
-    ok(await adb.adbExec(['-s', serial, 'shell', command], port, { timeoutMs: 30_000 })),
+    ok(await adb.adbExec(['-s', serial, 'shell', command], port(), { timeoutMs: 30_000 })),
   )
 
   /* ------------------------------------------------------------ logcat */

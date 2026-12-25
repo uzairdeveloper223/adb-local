@@ -44,7 +44,7 @@ export class TerminalService {
   private readonly exitListeners = new Set<ExitListener>()
   private ptyAvailable: boolean | null = null
 
-  constructor(private readonly port: number) {}
+  constructor(private readonly port: () => number) {}
 
   onData(listener: DataListener): () => void {
     this.dataListeners.add(listener)
@@ -96,7 +96,7 @@ export class TerminalService {
       return err('BINARY_MISSING', 'The bundled adb binary is missing.')
     }
     const id = randomUUID()
-    const env = stringEnv(this.port)
+    const env = stringEnv(this.port())
     const ptyModule = await this.loadPty()
 
     if (ptyModule) {

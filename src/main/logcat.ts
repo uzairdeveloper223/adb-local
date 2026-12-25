@@ -22,7 +22,7 @@ export class LogcatService {
   private readonly endedListeners = new Set<EndedListener>()
   private stopping = false
 
-  constructor(private readonly port: number) {}
+  constructor(private readonly port: () => number) {}
 
   onEntries(listener: EntriesListener): () => void {
     this.entriesListeners.add(listener)
@@ -65,7 +65,7 @@ export class LogcatService {
 
     const child = spawn(paths.adb, ['-s', serial, 'logcat', '-v', 'threadtime'], {
       shell: false,
-      env: adbEnv(this.port),
+      env: adbEnv(this.port()),
       stdio: ['ignore', 'pipe', 'pipe'],
     })
     this.child = child

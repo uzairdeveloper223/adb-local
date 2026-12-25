@@ -35,7 +35,7 @@ export class ScrcpyService {
   private readonly listeners = new Set<Listener>()
 
   constructor(
-    private readonly port: number,
+    private readonly port: () => number,
     private readonly downloadDir: () => string,
   ) {}
 
@@ -114,7 +114,7 @@ export class ScrcpyService {
         shell: false,
         cwd: this.downloadDir(),
         env: {
-          ...adbEnv(this.port),
+          ...adbEnv(this.port()),
           ADB: paths.adb,
           SCRCPY_SERVER_PATH: paths.scrcpyServer,
         },
@@ -201,7 +201,7 @@ export class ScrcpyService {
     if (!isExecutable(paths.scrcpy))
       return err('BINARY_MISSING', 'The bundled scrcpy binary is missing.')
     const result = await runCommand(paths.scrcpy, listActionArgs(kind, serial), {
-      env: { ...adbEnv(this.port), ADB: paths.adb, SCRCPY_SERVER_PATH: paths.scrcpyServer },
+      env: { ...adbEnv(this.port()), ADB: paths.adb, SCRCPY_SERVER_PATH: paths.scrcpyServer },
       timeoutMs: 30_000,
     })
     if (!result.ok) {

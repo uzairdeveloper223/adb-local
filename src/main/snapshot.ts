@@ -7,24 +7,27 @@ type Listener = (snapshot: Snapshot) => void
 
 /**
  * Polls adb (~2 s) and fastboot (~4 s) for connected devices and broadcasts a
- * snapshot only when something changed. Also keeps the app's own adb server alive.
+ * snapshot only when something changed. Requests that arrive while a poll is
+ * running are coalesced into one follow-up poll.
  */
 export class SnapshotService {
   private snapshot: Snapshot
   private timer: NodeJS.Timeout | null = null
   private tick = 0
   private busy = false
+  private queued: { full: boolean } | null = null
   private readonly listeners = new Set<Listener>()
 
   constructor(
-    private readonly port: number,
+    private readonly port: () => number,
     private readonly intervalMs = 2000,
   ) {
+    const initialPort = port()
     this.snapshot = {
       adb: [],
       fastboot: [],
-      server: { running: false, port, mdnsAvailable: false },
-      runtime: { binaries: [], binDir: '', binSource: 'dev', adbPort: port },
+      server: { running: false, port: initialPort, mdnsAvailable: false },
+      runtime: { binaries: [], binDir: '', binSource: 'dev', adbPort: initialPort },
     }
   }
 
@@ -37,9 +40,10 @@ export class SnapshotService {
     return this.snapshot
   }
 
+  /** Re-read runtime details (binary versions, port) and device lists. */
   async initialize(): Promise<void> {
-    const runtime = await getRuntimeStatus(this.port)
-    this.snapshot = { ...this.snapshot, runtime }
+    const runtime = await getRuntimeStatus(this.port())
+    this.publish({ ...this.snapshot, runtime })
     await this.refresh(true)
   }
 
@@ -63,47 +67,55 @@ export class SnapshotService {
 
   /** Refresh device lists now. `full` also refreshes server status and fastboot. */
   async refresh(full = false): Promise<Snapshot> {
-    if (this.busy) return this.snapshot
+    if (this.busy) {
+      this.queued = { full: full || (this.queued?.full ?? false) }
+      return this.snapshot
+    }
     this.busy = true
     try {
-      const tick = this.tick
-      this.tick += 1
-      const paths = getBinaryPaths()
-      const hasAdb = isExecutable(paths.adb)
-      let adb = this.snapshot.adb
-      let fastboot: FastbootDevice[] = this.snapshot.fastboot
-      let server: AdbServerStatus = {
-        ...this.snapshot.server,
-        port: this.port,
+      await this.poll(full)
+      while (this.queued) {
+        const next = this.queued
+        this.queued = null
+        await this.poll(next.full)
       }
-      let mdnsBackend = this.snapshot.runtime.mdnsBackend
-
-      if (hasAdb) {
-        adb = await listAdbDevices(this.port)
-      } else {
-        adb = []
-      }
-
-      const doServer = full || tick % 2 === 0 || !hasAdb
-      if (doServer) {
-        server = hasAdb
-          ? await serverStatus(this.port)
-          : { running: false, port: this.port, mdnsAvailable: false }
-        mdnsBackend = server.mdnsBackend
-      }
-
-      if (full || tick % 2 === 0) {
-        fastboot = await listFastbootDevices()
-      }
-
-      const runtime = { ...this.snapshot.runtime, adbPort: this.port }
-      if (mdnsBackend) runtime.mdnsBackend = mdnsBackend
-      else if (runtime.mdnsBackend) delete runtime.mdnsBackend
-
-      this.publish({ adb, fastboot, server, runtime })
       return this.snapshot
     } finally {
       this.busy = false
     }
+  }
+
+  private async poll(full: boolean): Promise<void> {
+    const tick = this.tick
+    this.tick += 1
+    const port = this.port()
+    const paths = getBinaryPaths()
+    const hasAdb = isExecutable(paths.adb)
+    let adb = this.snapshot.adb
+    let fastboot: FastbootDevice[] = this.snapshot.fastboot
+    let server: AdbServerStatus = { ...this.snapshot.server, port }
+    let mdnsBackend = this.snapshot.runtime.mdnsBackend
+
+    if (hasAdb) {
+      adb = await listAdbDevices(port)
+    } else {
+      adb = []
+    }
+
+    const doServer = full || tick % 2 === 0 || !hasAdb
+    if (doServer) {
+      server = hasAdb ? await serverStatus(port) : { running: false, port, mdnsAvailable: false }
+      mdnsBackend = server.mdnsBackend
+    }
+
+    if (full || tick % 2 === 0) {
+      fastboot = await listFastbootDevices()
+    }
+
+    const runtime = { ...this.snapshot.runtime, adbPort: port }
+    if (mdnsBackend) runtime.mdnsBackend = mdnsBackend
+    else if (runtime.mdnsBackend) delete runtime.mdnsBackend
+
+    this.publish({ adb, fastboot, server, runtime })
   }
 }

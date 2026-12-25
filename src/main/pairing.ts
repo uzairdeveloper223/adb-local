@@ -64,7 +64,7 @@ export class PairingService {
   private qrChild: ChildProcess | null = null
 
   constructor(
-    private readonly port: number,
+    private readonly port: () => number,
     private readonly pollMs = 700,
     private readonly timeouts: PairingTimeouts = { resolveMs: 10_000, connectMs: 10_000 },
   ) {}
@@ -138,7 +138,7 @@ export class PairingService {
       while (Date.now() < deadline) {
         if (this.cancelled(id))
           return { paired: false, connected: false, message: 'Pairing cancelled.' }
-        const services = await mdnsServices(this.port)
+        const services = await mdnsServices(this.port())
         if (this.cancelled(id))
           return { paired: false, connected: false, message: 'Pairing cancelled.' }
         pairingService = services.find(
@@ -170,7 +170,7 @@ export class PairingService {
     // Step 2: pair.
     this.emit({ phase: 'pairing', message: `Pairing with ${address}...` })
     this.setStep('pair', 'active', address)
-    const pairResult = await adbPair(this.port, address, input.code)
+    const pairResult = await adbPair(this.port(), address, input.code)
     if (this.cancelled(id))
       return { paired: false, connected: false, message: 'Pairing cancelled.' }
     if (!pairResult.ok) {
@@ -195,7 +195,7 @@ export class PairingService {
     while (Date.now() < deadline) {
       if (this.cancelled(id))
         return { paired: false, connected: false, message: 'Pairing cancelled.' }
-      const services = await mdnsServices(this.port)
+      const services = await mdnsServices(this.port())
       if (this.cancelled(id))
         return { paired: false, connected: false, message: 'Pairing cancelled.' }
       const connectServices = services.filter((service) => service.kind === 'connect')
@@ -205,12 +205,12 @@ export class PairingService {
         (connectServices.length === 1 ? connectServices[0] : undefined)
 
       if (preferred) {
-        const connectResult = await adbConnect(this.port, preferred.host, preferred.port)
+        const connectResult = await adbConnect(this.port(), preferred.host, preferred.port)
         if (this.cancelled(id))
           return { paired: false, connected: false, message: 'Pairing cancelled.' }
         if (connectResult.ok) {
           // Confirm that adb lists the device; auto-connect may already have done it.
-          const devices = await listAdbDevices(this.port)
+          const devices = await listAdbDevices(this.port())
           if (this.cancelled(id))
             return { paired: false, connected: false, message: 'Pairing cancelled.' }
           const device = devices.find(
@@ -258,7 +258,7 @@ export class PairingService {
     const paths = getBinaryPaths()
     const child = spawn(paths.adb, ['pair', '--qr'], {
       shell: false,
-      env: adbEnv(this.port),
+      env: adbEnv(this.port()),
       stdio: ['ignore', 'pipe', 'pipe'],
     })
     this.qrChild = child

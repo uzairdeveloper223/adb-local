@@ -1,6 +1,14 @@
 import { join } from 'node:path'
 import { PRODUCT_NAME } from '@shared/constants'
 import { app, BrowserWindow, session, shell } from 'electron'
+import { killServer, startServer } from './adb'
+import { registerIpc } from './ipc'
+import { LogcatService } from './logcat'
+import { PairingService } from './pairing'
+import { ScrcpyService } from './scrcpy'
+import { SettingsStore } from './settings'
+import { SnapshotService } from './snapshot'
+import { TerminalService } from './terminal'
 
 let mainWindow: BrowserWindow | null = null
 
@@ -40,6 +48,9 @@ function createWindow(): void {
   })
 
   mainWindow.once('ready-to-show', () => mainWindow?.show())
+  mainWindow.on('closed', () => {
+    mainWindow = null
+  })
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https://')) {
@@ -62,29 +73,80 @@ function createWindow(): void {
   }
 }
 
-app.whenReady().then(() => {
-  if (app.isPackaged) {
-    session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
-      callback({
-        responseHeaders: {
-          ...details.responseHeaders,
-          'Content-Security-Policy': [contentSecurityPolicy()],
-        },
-      })
-    })
-  }
-
-  createWindow()
-
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow()
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore()
+      mainWindow.focus()
     }
   })
-})
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    app.quit()
-  }
-})
+  app.whenReady().then(async () => {
+    if (app.isPackaged) {
+      session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+        callback({
+          responseHeaders: {
+            ...details.responseHeaders,
+            'Content-Security-Policy': [contentSecurityPolicy()],
+          },
+        })
+      })
+    }
+
+    const settings = new SettingsStore()
+    const port = () => settings.get().adbPort
+    const pairing = new PairingService(port)
+    const scrcpy = new ScrcpyService(port, () => settings.downloadDir())
+    const terminal = new TerminalService(port)
+    const logcat = new LogcatService(port)
+    const snapshot = new SnapshotService(port)
+
+    const disposeIpc = registerIpc({ settings, pairing, scrcpy, terminal, logcat, snapshot })
+
+    let cleanedUp = false
+    const cleanup = async () => {
+      if (cleanedUp) return
+      cleanedUp = true
+      disposeIpc()
+      snapshot.stop()
+      pairing.dispose()
+      scrcpy.stopAll()
+      terminal.closeAll()
+      logcat.dispose()
+      await killServer(port())
+    }
+
+    let quitting = false
+    app.on('before-quit', (event) => {
+      if (quitting) return
+      quitting = true
+      event.preventDefault()
+      void cleanup()
+        .catch(() => undefined)
+        .finally(() => app.exit(0))
+    })
+
+    createWindow()
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) {
+        createWindow()
+      }
+    })
+
+    // Start the app's private adb server and load the first snapshot.
+    void (async () => {
+      await startServer(port())
+      await snapshot.initialize()
+      snapshot.start()
+    })()
+  })
+
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') {
+      app.quit()
+    }
+  })
+}
