@@ -1,0 +1,59 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish AppImage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck, lint and unit tests
+        run: |
+          pnpm typecheck
+          pnpm lint
+          pnpm test
+
+      - name: Fetch bundled tools
+        run: pnpm fetch:binaries
+
+      - name: Build AppImage
+        run: pnpm dist
+
+      - name: Write checksums
+        run: |
+          cd dist
+          sha256sum ADB-Local-*-x86_64.AppImage > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/ADB-Local-*-x86_64.AppImage
+            dist/SHA256SUMS
+            dist/latest-linux.yml
+          generate_release_notes: true
+          fail_on_unmatched_files: true
