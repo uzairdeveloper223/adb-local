@@ -262,6 +262,19 @@ Details and tokens live in [BRAND.md](BRAND.md).
   Shizuku; native binary page alignment must be verified on 16 KB devices.
 - Initially x86_64 desktop and arm64 Android only.
 
+## Delivery status
+
+Updated 2026-12-25.
+
+| Area | Status |
+| --- | --- |
+| Desktop code (M0–M5) | Done: brand, shell, devices, pairing, mirror, shell, logcat, fastboot, settings |
+| Desktop tests | 31 unit tests and 9 Playwright e2e tests pass on Node 24 |
+| Desktop packaging | AppImage 0.1.0 builds; CI and release workflows added |
+| Desktop repo docs | README, third-party notices and manual test matrix added |
+| Real-device verification | Pending the manual matrix in docs/testing.md |
+| Android app (A0–A4) | In progress: A0 Gradle and Compose scaffold started |
+
 ## Milestones
 
 Desktop: M0 foundation and brand -> M1 device core and bundled binaries -> M2 wireless
