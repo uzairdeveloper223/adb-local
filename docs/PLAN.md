@@ -118,10 +118,32 @@ Two modes, shipped in one app:
   menu, screenshot, APK install, logcat, snippets. mDNS discovery via Android
   `NsdManager` where the system allows it, manual IP:port always available.
 
-Deferred on Android: scrcpy mirroring of the remote device, USB OTG host transport
-(needs a custom USB ADB transport), fastboot (desktop only), and anything requiring
-root. Builds: debug APK per CI run, signed release APK attached to GitHub Releases.
-No Google Play Services dependencies (F-Droid friendly).
+Deferred on Android: USB OTG host transport (needs a custom USB ADB transport), fastboot
+(desktop only), and anything requiring root. Builds: debug APK per CI run, signed
+release APK attached to GitHub Releases. No Google Play Services dependencies
+(F-Droid friendly).
+
+**Scrcpy on Android (remote mirroring).** The Android app ships its own scrcpy client so
+a phone can mirror and control *another* Android device on the same Wi-Fi, without a
+computer. Mirroring the phone you are holding onto itself is redundant, so scrcpy lives in
+Remote mode. The client reuses the official `scrcpy-server` from the scrcpy v5.2 release
+(Apache-2.0, same file the desktop app bundles) and speaks the scrcpy 5.2 wire protocol
+in Kotlin, verified against `doc/develop.md` at tag v5.2:
+
+- Push `scrcpy-server` to `/data/local/tmp/scrcpy-server.jar` through the bundled adb,
+  open a reverse tunnel (`adb reverse localabstract:scrcpy_<scid> tcp:<port>`, forward
+  fallback), then start the server with `app_process`.
+- Read the codec id and 12-byte session/frame headers from the video socket, feed
+  config and key frames into `MediaCodec` (H.264 first), and render into a `SurfaceView`
+  embedded in the Compose UI. The server is asked for H.264 so any target with a
+  hardware or software H.264 decoder plays.
+- Write touch, key, scroll and text control messages to the control socket so the user
+  can actually operate the mirrored device. Multi-touch maps one finger per pointer id.
+- Local mode does not mirror itself; it stays the ADB shell for the phone's own
+  Wireless debugging.
+
+Delivered as A3 before the Android release polish. Audio forwarding on Android is a
+follow-up (OPUS/AAC decode with `MediaCodec` + `AudioTrack`).
 
 ### 3. Dev tooling
 
