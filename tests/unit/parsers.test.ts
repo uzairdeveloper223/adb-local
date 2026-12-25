@@ -199,5 +199,11 @@ describe('logcat and list parsers', () => {
     expect(
       parseScrcpyList('displays', '--display-id=0    (1080x2400)\n--display-id=2    (1080x2400)\n'),
     ).toEqual(['0', '2'])
+    expect(
+      parseScrcpyList(
+        'apps',
+        '  com.example.notes\n* org.mozilla.firefox - Firefox\ncom.android.settings - Settings\n',
+      ),
+    ).toEqual(['com.example.notes', 'org.mozilla.firefox', 'com.android.settings'])
   })
 })

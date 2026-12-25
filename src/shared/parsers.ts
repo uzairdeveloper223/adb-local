@@ -353,7 +353,11 @@ export function parseScrcpyList(kind: string, output: string): string[] {
   if (kind === 'apps') {
     return lines
       .map(
-        (l) => /^\*\s+([A-Za-z0-9_.]+)/.exec(l)?.[1] ?? /^([A-Za-z0-9_.]+)\s*-/.exec(l)?.[1] ?? '',
+        (l) =>
+          /^\*\s+([A-Za-z0-9_.]+)/.exec(l)?.[1] ??
+          /^([A-Za-z0-9_.]+)\s*-/.exec(l)?.[1] ??
+          /^([A-Za-z0-9_.]+)$/.exec(l)?.[1] ??
+          '',
       )
       .filter(Boolean)
   }
