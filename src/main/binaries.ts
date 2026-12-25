@@ -80,8 +80,12 @@ async function readVersion(
     const versionLine = lines.find((l) => /^Version\s+/i.test(l)) ?? lines[0]
     return versionLine?.replace(/^Version\s+/i, '')
   }
+  if (bin.endsWith('fastboot')) {
+    // "fastboot version 37.0.4-17106620"
+    return lines[0]?.replace(/^fastboot version\s+/i, '')
+  }
   if (bin.endsWith('scrcpy')) {
-    return lines[0]?.replace(/^scrcpy\s+/i, '')
+    return lines[0]?.replace(/^scrcpy\s+/i, '').replace(/\s*<https?:\/\/\S+>\s*$/, '')
   }
   return lines[0]
 }
