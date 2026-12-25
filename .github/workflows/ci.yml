@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  desktop:
+    name: Desktop checks and AppImage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint and format check
+        run: pnpm lint
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Build app bundles
+        run: pnpm build
+
+      - name: End-to-end tests
+        run: xvfb-run -a pnpm test:e2e
+
+      - name: Fetch bundled tools
+        run: pnpm fetch:binaries
+
+      - name: Build AppImage
+        run: pnpm dist
+
+      - name: Smoke launch AppImage
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfuse2t64 || sudo apt-get install -y libfuse2
+          ./dist/ADB-Local-*-x86_64.AppImage --appimage-extract
+          xvfb-run -a ./squashfs-root/AppRun --no-sandbox &
+          APP_PID=$!
+          sleep 8
+          if ! kill -0 "$APP_PID" 2>/dev/null; then
+            echo "AppImage exited during smoke launch"
+            exit 1
+          fi
+          kill "$APP_PID"
+
+      - name: Upload AppImage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ADB-Local-AppImage
+          path: |
+            dist/ADB-Local-*-x86_64.AppImage
+            dist/latest-linux.yml
+            dist/*.blockmap
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload e2e report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
