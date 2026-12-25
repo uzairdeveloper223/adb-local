@@ -1,6 +1,8 @@
-import { join } from 'node:path'
+import { existsSync } from 'node:fs'
+import { join, resolve, sep } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { PRODUCT_NAME } from '@shared/constants'
-import { app, BrowserWindow, session, shell } from 'electron'
+import { app, BrowserWindow, net, protocol, session, shell } from 'electron'
 import { killServer, startServer } from './adb'
 import { registerIpc } from './ipc'
 import { LogcatService } from './logcat'
@@ -10,12 +12,29 @@ import { SettingsStore } from './settings'
 import { SnapshotService } from './snapshot'
 import { TerminalService } from './terminal'
 
+const APP_ORIGIN = 'app://bundle'
+
 let mainWindow: BrowserWindow | null = null
+
+// Serve the built renderer from a privileged custom scheme so fetch() (WASM
+// decoder) and the camera API work under a strict CSP in packaged builds.
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'app',
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      corsEnabled: true,
+      stream: true,
+    },
+  },
+])
 
 function contentSecurityPolicy(): string {
   const directives = [
     "default-src 'self'",
-    "script-src 'self'",
+    "script-src 'self' 'wasm-unsafe-eval'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
@@ -27,6 +46,21 @@ function contentSecurityPolicy(): string {
     "form-action 'none'",
   ]
   return directives.join('; ')
+}
+
+function registerAppProtocol(rendererDir: string): void {
+  const root = resolve(rendererDir)
+  protocol.handle('app', (request) => {
+    const url = new URL(request.url)
+    if (url.host !== 'bundle') return new Response('Not found', { status: 404 })
+    const relative = decodeURIComponent(url.pathname)
+    const target = resolve(root, `.${relative === '/' ? '/index.html' : relative}`)
+    if (target !== root && !target.startsWith(`${root}${sep}`)) {
+      return new Response('Not found', { status: 404 })
+    }
+    if (!existsSync(target)) return new Response('Not found', { status: 404 })
+    return net.fetch(pathToFileURL(target).toString())
+  })
 }
 
 function createWindow(): void {
@@ -60,16 +94,16 @@ function createWindow(): void {
   })
 
   mainWindow.webContents.on('will-navigate', (event, url) => {
-    const current = mainWindow?.webContents.getURL() ?? ''
-    if (url !== current) {
+    if (url !== mainWindow?.webContents.getURL()) {
       event.preventDefault()
     }
   })
 
-  if (process.env.ELECTRON_RENDERER_URL) {
-    void mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL)
+  const devUrl = process.env.ELECTRON_RENDERER_URL
+  if (devUrl) {
+    void mainWindow.loadURL(devUrl)
   } else {
-    void mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
+    void mainWindow.loadURL(`${APP_ORIGIN}/index.html`)
   }
 }
 
@@ -84,7 +118,12 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   app.whenReady().then(async () => {
-    if (app.isPackaged) {
+    const rendererDir = join(__dirname, '../renderer')
+    if (!process.env.ELECTRON_RENDERER_URL) {
+      registerAppProtocol(rendererDir)
+    }
+
+    if (!process.env.ELECTRON_RENDERER_URL) {
       session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
         callback({
           responseHeaders: {
@@ -94,6 +133,14 @@ if (!app.requestSingleInstanceLock()) {
         })
       })
     }
+
+    // Camera is only granted to this app's own window (QR scanning on Connect).
+    session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
+      callback(permission === 'media' && webContents === mainWindow?.webContents)
+    })
+    session.defaultSession.setPermissionCheckHandler((webContents, permission) => {
+      return permission === 'media' && webContents === mainWindow?.webContents
+    })
 
     const settings = new SettingsStore()
     const port = () => settings.get().adbPort
