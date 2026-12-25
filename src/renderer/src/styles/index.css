@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "@fontsource-variable/instrument-sans";
 @import "@fontsource-variable/jetbrains-mono";
+@import "@xterm/xterm/css/xterm.css";
 
 /* Paper and Ink. Two colors only; dark theme is the pure inversion. */
 @theme inline {
@@ -8,6 +9,10 @@
   --color-bone: #f2efe6;
   --color-surface: var(--surface);
   --color-fg: var(--fg);
+  --color-muted: color-mix(in srgb, var(--fg) 65%, transparent);
+  --color-faint: color-mix(in srgb, var(--fg) 40%, transparent);
+  --color-rule: color-mix(in srgb, var(--fg) 16%, transparent);
+  --color-rule-strong: color-mix(in srgb, var(--fg) 28%, transparent);
   --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
 }
@@ -64,4 +69,108 @@ select,
 textarea {
   font: inherit;
   color: inherit;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: color-mix(in srgb, var(--fg) 40%, transparent);
+}
+
+/* Thin scrollbars in the same ink. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--fg) 28%, transparent) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--fg) 28%, transparent);
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Micro label: mono, uppercase, 11 / 16, 0.06em tracking. */
+.label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Subtle fade-in for views (150 ms ease-out, respects reduced motion). */
+.view-enter {
+  animation: view-enter 150ms ease-out both;
+}
+
+@keyframes view-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Status pill shapes: solid for ready, outline for in between, dashed for unavailable. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 9999px;
+  padding: 1px 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 16px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.pill-solid {
+  background: var(--fg);
+  color: var(--surface);
+  border: 1px solid var(--fg);
+}
+
+.pill-outline {
+  background: transparent;
+  color: var(--fg);
+  border: 1px solid var(--fg);
+}
+
+.pill-dashed {
+  background: transparent;
+  color: color-mix(in srgb, var(--fg) 65%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--fg) 40%, transparent);
+}
+
+/* xterm surface follows the palette. */
+.xterm {
+  padding: 12px;
+}
+
+.xterm-viewport {
+  background-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-enter {
+    animation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms;
+    animation-duration: 0.01ms;
+  }
 }
