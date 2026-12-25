@@ -1,0 +1,67 @@
+appId: dev.uzair.adblocal
+productName: ADB Local
+copyright: Copyright © 2026 Uzair Mughal
+
+directories:
+  buildResources: build
+  output: dist
+
+files:
+  - out/**
+  - package.json
+  - "!**/*.map"
+
+extraResources:
+  - from: resources/bin
+    to: bin
+    filter:
+      - "**/*"
+  - from: resources/udev
+    to: udev
+    filter:
+      - "**/*"
+
+asar: true
+asarUnpack:
+  - "**/node_modules/node-pty/**"
+  - "**/node_modules/@xterm/**"
+
+npmRebuild: false
+
+toolsets:
+  appimage: "1.0.3"
+
+linux:
+  target:
+    - target: AppImage
+      arch:
+        - x64
+  executableName: adb-local
+  artifactName: ADB-Local-${version}-x86_64.${ext}
+  icon: build/icons
+  category: Development
+  synopsis: Local Android device toolbench
+  description: >-
+    ADB Local manages Android devices from a Linux desktop: adb devices,
+    wireless debugging pairing with QR codes or codes, scrcpy mirroring,
+    an interactive shell, logcat and fastboot. Local only, no accounts,
+    no telemetry.
+  maintainer: Uzair Mughal <contact@uzair.is-a.dev>
+  syncDesktopName: true
+  desktop:
+    entry:
+      Name: ADB Local
+      Comment: Manage Android devices with adb, scrcpy, shell, logcat and fastboot
+      Categories: Development;Utility;
+      Keywords: android;adb;scrcpy;fastboot;logcat;
+      StartupNotify: "true"
+
+appImage:
+  license: LICENSE.txt
+  compression: zstd
+
+publish:
+  provider: github
+  owner: uzairdeveloper223
+  repo: adb-local
+  releaseType: release

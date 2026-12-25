@@ -1,6 +1,7 @@
 {
   "name": "adb-local",
   "productName": "ADB Local",
+  "desktopName": "dev.uzair.adblocal.desktop",
   "version": "0.1.0",
   "description": "Local-only Android device toolbench: ADB, wireless pairing, scrcpy, shell, logcat and fastboot.",
   "author": {
