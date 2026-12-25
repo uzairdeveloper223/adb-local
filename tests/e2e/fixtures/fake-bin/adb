@@ -1,0 +1,181 @@
+#!/bin/sh
+# Fake adb used by Playwright end-to-end tests. No device is required.
+SERIAL=""
+if [ "$1" = "-s" ]; then
+  SERIAL="$2"
+  shift 2
+fi
+CMD="$1"
+if [ "$#" -gt 0 ]; then shift; fi
+
+case "$CMD" in
+  version)
+    echo "Android Debug Bridge version 1.0.41"
+    echo "Version 37.0.4-17106620"
+    ;;
+  start-server|kill-server)
+    exit 0
+    ;;
+  server-status)
+    echo "usb_backend: LIBADBUSB"
+    echo "mdns_backend: LIBADBMDNS"
+    echo 'version: "37.0.4"'
+    ;;
+  devices)
+    echo "List of devices attached"
+    echo "R58M12ABCDE            device usb:1-2 product:shiba model:Pixel_8 device:shiba transport_id:1"
+    echo "192.168.1.42:5555      device product:panther model:Pixel_7 device:panther transport_id:2"
+    ;;
+  mdns)
+    if [ "$1" = "services" ]; then
+      echo "List of discovered mdns services"
+      printf 'adb-R58M12ABCDE-AbCdEf\t_adb-tls-connect._tcp\t192.168.1.42:37421\n'
+      printf 'adb-R58M12ABCDE-PairXy\t_adb-tls-pairing._tcp\t192.168.1.42:39511\n'
+    else
+      echo "mdns daemon version [adb discovery 0.0.0]"
+    fi
+    ;;
+  connect)
+    echo "connected to ${1:-}"
+    ;;
+  disconnect)
+    echo "disconnected ${1:-everything}"
+    ;;
+  pair)
+    if [ "$1" = "--qr" ]; then
+      echo "Fake pairing QR: scan with Android 17+ (test fixture)"
+      sleep 20
+    else
+      echo "Successfully paired to $1 [guid=adb-R58M12ABCDE-PairXy]"
+    fi
+    ;;
+  tcpip)
+    echo "restarting in TCP mode port: $1"
+    ;;
+  usb)
+    echo "restarting in USB mode"
+    ;;
+  reboot)
+    echo "reboot requested $1"
+    ;;
+  install)
+    echo "Performing Streamed Install"
+    echo "Success"
+    ;;
+  exec-out)
+    if [ "$1" = "screencap" ]; then
+      printf '\211PNG\r\n\032\nFAKEPNGDATA'
+    else
+      echo "fake exec-out: $*" >&2
+      exit 1
+    fi
+    ;;
+  shell)
+    SUB="${1:-}"
+    if [ "$#" -gt 0 ]; then shift; fi
+    FULL=""
+    # One-shot commands arrive as a single string: adb shell "wm size".
+    case "$SUB" in
+      *" "*)
+        FULL="$SUB"
+        set -- ${SUB#* }
+        SUB="${SUB%% *}"
+        ;;
+    esac
+    case "$FULL" in
+      *"|"*|*";"*|*">"*|*"<"*|*"&"*)
+        /bin/sh -c "$FULL" 2>&1 | head -40
+        exit 0
+        ;;
+    esac
+    case "$SUB" in
+      getprop)
+        if [ -n "${1:-}" ]; then
+          case "$1" in
+            ro.product.model) echo "Pixel 8" ;;
+            ro.product.manufacturer) echo "Google" ;;
+            ro.build.version.release) echo "15" ;;
+            ro.build.version.sdk) echo "35" ;;
+            ro.product.cpu.abi) echo "arm64-v8a" ;;
+            ro.soc.model) echo "Tensor G3" ;;
+            ro.soc.manufacturer) echo "Google" ;;
+            ro.build.fingerprint) echo "google/shiba/shiba:15/AP3A.241205.015/12345678:user/release-keys" ;;
+            ro.product.name) echo "shiba" ;;
+            *) echo "" ;;
+          esac
+        else
+          cat <<'PROPS'
+[ro.product.model]: [Pixel 8]
+[ro.product.manufacturer]: [Google]
+[ro.build.version.release]: [15]
+[ro.build.version.sdk]: [35]
+[ro.product.cpu.abi]: [arm64-v8a]
+[ro.soc.model]: [Tensor G3]
+[ro.soc.manufacturer]: [Google]
+[ro.build.fingerprint]: [google/shiba/shiba:15/AP3A.241205.015/12345678:user/release-keys]
+[ro.product.name]: [shiba]
+PROPS
+        fi
+        ;;
+      dumpsys)
+        case "$1" in
+          battery)
+            echo "Current Battery Service state:"
+            echo "  level: 78"
+            echo "  status: 2"
+            echo "  temperature: 312"
+            ;;
+          activity)
+            echo "    ResumedActivity: ActivityRecord{abc u0 com.example.notes/.MainActivity t12}"
+            ;;
+          *)
+            echo "fake dumpsys $*"
+            ;;
+        esac
+        ;;
+      df)
+        echo "Filesystem      1K-blocks     Used Available Use% Mounted on"
+        echo "/dev/block/dm-8 118292480 48422912  69869568  41% /data"
+        ;;
+      wm)
+        echo "Physical size: 1080x2400"
+        ;;
+      pm)
+        echo "package:com.example.notes"
+        echo "package:org.mozilla.firefox"
+        ;;
+      ip)
+        echo "    inet 192.168.1.42/24 brd 192.168.1.255 scope global wlan0"
+        ;;
+      "")
+        # Interactive shell: PTY echo is handled by the terminal, pipe mode needs no prompt.
+        if [ -t 0 ]; then
+          printf '\n'
+        fi
+        while IFS= read -r line; do
+          [ -z "$line" ] && continue
+          case "$line" in
+            exit) exit 0 ;;
+            getprop\ *) eval "$line" ;;
+            *) /bin/sh -c "$line" 2>&1 | head -20 ;;
+          esac
+        done
+        ;;
+      *)
+        /bin/sh -c "$SUB $*" 2>&1 | head -40
+        ;;
+    esac
+    ;;
+  logcat)
+    while true; do
+      printf '12-25 19:40:01.123  1234  1300 I ActivityTaskManager: Displayed com.example.notes/.MainActivity: +412ms\n'
+      printf '12-25 19:40:02.456  1234  1300 W ResourceType: Failed to resolve attribute\n'
+      printf '12-25 19:40:03.789  2020  2030 E AndroidRuntime: FATAL EXCEPTION: main\n'
+      sleep 0.4
+    done
+    ;;
+  *)
+    echo "fake adb: unhandled command: $CMD $*" >&2
+    exit 1
+    ;;
+esac
