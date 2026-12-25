@@ -1,4 +1,4 @@
-import type { AdbLocalBridge } from './index'
+import type { AdbLocalBridge } from '@shared/ipc'
 
 declare global {
   interface Window {
