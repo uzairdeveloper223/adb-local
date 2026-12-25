@@ -1,0 +1,104 @@
+# ADB Local udev rules for Android devices over USB.
+#
+# Install once (the app cannot do this without root):
+#   sudo cp resources/udev/51-android.rules /etc/udev/rules.d/51-adb-local.rules
+#   sudo udevadm control --reload-rules && sudo udevadm trigger
+# Then unplug and replug the device.
+#
+# Alternatively install your distribution's package (for example
+# android-sdk-platform-tools-common on Debian/Ubuntu), which ships equivalent
+# rules. Only one rules file is needed.
+#
+# TAG+="uaccess" grants the logged-in seat user access to the USB node, which
+# covers adb, fastboot and the SDL window opened by scrcpy. GROUP="plugdev" is
+# a fallback on systems without systemd-logind ACLs.
+#
+# The list below is a curated set of Android OEM USB vendor IDs. Add your
+# device's vendor ID (visible with `lsusb`) if it is not recognised.
+
+SUBSYSTEM!="usb", GOTO="adb_local_end"
+ACTION!="add|change", GOTO="adb_local_end"
+
+# Google / Pixel / Nexus
+ATTR{idVendor}=="18d1", ENV{adb_local}="1"
+# Acer
+ATTR{idVendor}=="0502", ENV{adb_local}="1"
+# Amazon
+ATTR{idVendor}=="1949", ENV{adb_local}="1"
+# ASUS
+ATTR{idVendor}=="0b05", ENV{adb_local}="1"
+# Barnes & Noble
+ATTR{idVendor}=="2080", ENV{adb_local}="1"
+# Dell
+ATTR{idVendor}=="413c", ENV{adb_local}="1"
+# Fairphone
+ATTR{idVendor}=="2ae5", ENV{adb_local}="1"
+# Fujitsu
+ATTR{idVendor}=="04c5", ENV{adb_local}="1"
+# Garmin
+ATTR{idVendor}=="091e", ENV{adb_local}="1"
+# HTC
+ATTR{idVendor}=="0bb4", ENV{adb_local}="1"
+# Huawei
+ATTR{idVendor}=="12d1", ENV{adb_local}="1"
+# Honor
+ATTR{idVendor}=="339b", ENV{adb_local}="1"
+# Intel
+ATTR{idVendor}=="8087", ENV{adb_local}="1"
+# Konka
+ATTR{idVendor}=="201e", ENV{adb_local}="1"
+# Lenovo
+ATTR{idVendor}=="17ef", ENV{adb_local}="1"
+# LG
+ATTR{idVendor}=="1004", ENV{adb_local}="1"
+# Meizu
+ATTR{idVendor}=="2a45", ENV{adb_local}="1"
+# Micromax
+ATTR{idVendor}=="2b0e", ENV{adb_local}="1"
+# Motorola
+ATTR{idVendor}=="22b8", ENV{adb_local}="1"
+# OnePlus / OPPO / Realme / Nothing
+ATTR{idVendor}=="2a70", ENV{adb_local}="1"
+ATTR{idVendor}=="22d9", ENV{adb_local}="1"
+# Nvidia
+ATTR{idVendor}=="0955", ENV{adb_local}="1"
+# Panasonic
+ATTR{idVendor}=="04da", ENV{adb_local}="1"
+# Philips
+ATTR{idVendor}=="0471", ENV{adb_local}="1"
+# Qualcomm generic Android gadget (used by several OEMs)
+ATTR{idVendor}=="05c6", ENV{adb_local}="1"
+# Rockchip
+ATTR{idVendor}=="2207", ENV{adb_local}="1"
+# Samsung
+ATTR{idVendor}=="04e8", ENV{adb_local}="1"
+# Sharp
+ATTR{idVendor}=="04dd", ENV{adb_local}="1"
+# Sony
+ATTR{idVendor}=="0fce", ENV{adb_local}="1"
+# Sony Ericsson
+ATTR{idVendor}=="054c", ENV{adb_local}="1"
+# Texas Instruments
+ATTR{idVendor}=="0451", ENV{adb_local}="1"
+# Toshiba
+ATTR{idVendor}=="0930", ENV{adb_local}="1"
+# UNISOC / Spreadtrum (used by several OEMs)
+ATTR{idVendor}=="1782", ENV{adb_local}="1"
+# Vivo
+ATTR{idVendor}=="2d95", ENV{adb_local}="1"
+# Wileyfox
+ATTR{idVendor}=="2970", ENV{adb_local}="1"
+# Xiaomi / Redmi / POCO
+ATTR{idVendor}=="2717", ENV{adb_local}="1"
+# Yu
+ATTR{idVendor}=="1ebf", ENV{adb_local}="1"
+# Zebra
+ATTR{idVendor}=="05e0", ENV{adb_local}="1"
+# ZTE / Nubia
+ATTR{idVendor}=="19d2", ENV{adb_local}="1"
+# ZUK
+ATTR{idVendor}=="2b4c", ENV{adb_local}="1"
+
+ENV{adb_local}=="1", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+
+LABEL="adb_local_end"
