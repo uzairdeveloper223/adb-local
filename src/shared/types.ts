@@ -40,6 +40,38 @@ export interface CommandResult {
   error?: string
 }
 
+/* -------------------------------------------------------------- runtime */
+
+export interface BinaryStatus {
+  name: 'adb' | 'fastboot' | 'scrcpy' | 'scrcpy-server'
+  path: string
+  available: boolean
+  version?: string
+}
+
+export interface RuntimeStatus {
+  binaries: BinaryStatus[]
+  binDir: string
+  binSource: 'env' | 'packaged' | 'dev'
+  adbPort: number
+  mdnsBackend?: string
+}
+
+export interface Snapshot {
+  adb: Device[]
+  fastboot: FastbootDevice[]
+  server: AdbServerStatus
+  runtime: RuntimeStatus
+}
+
+export interface PairResult {
+  paired: boolean
+  connected: boolean
+  address?: string
+  deviceSerial?: string
+  message: string
+}
+
 /* ------------------------------------------------------------------ adb */
 
 export type DeviceState =
@@ -107,13 +139,7 @@ export interface AdbServerStatus {
 
 /* -------------------------------------------------------------- pairing */
 
-export type PairingPhase =
-  | 'idle'
-  | 'resolving'
-  | 'pairing'
-  | 'connecting'
-  | 'connected'
-  | 'failed'
+export type PairingPhase = 'idle' | 'resolving' | 'pairing' | 'connecting' | 'connected' | 'failed'
 
 export type PairingStepStatus = 'pending' | 'active' | 'done' | 'failed' | 'skipped'
 
@@ -220,6 +246,12 @@ export interface FastbootInfo {
   slot?: string
   unlockState?: string
   product?: string
+}
+
+export interface FastbootOutcome {
+  message: string
+  output: string
+  command: string
 }
 
 /* ------------------------------------------------------------- settings */
