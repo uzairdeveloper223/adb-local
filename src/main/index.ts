@@ -1,6 +1,6 @@
-import { app, BrowserWindow, session, shell } from 'electron'
 import { join } from 'node:path'
 import { PRODUCT_NAME } from '@shared/constants'
+import { app, BrowserWindow, session, shell } from 'electron'
 
 let mainWindow: BrowserWindow | null = null
 

@@ -8,18 +8,18 @@ desktop (AppImage) and on Android (APK). No accounts, no telemetry, no cloud.
 
 ## Locked decisions
 
-| Decision | Value |
-| --- | --- |
-| App name | ADB Local |
-| App id | `dev.uzair.adblocal` (Linux desktop id and Android applicationId) |
-| Repository | `github.com/uzairdeveloper223/adb-local` |
-| License | GPL-2.0-or-later (see "License" below) |
-| Desktop stack | Electron + electron-vite + React + TypeScript + Tailwind CSS |
-| Android stack | Kotlin + Jetpack Compose, bundled AOSP `adb` binary |
-| Desktop target | Linux x86_64, AppImage only |
-| Android target | Android 11+ (API 30+), arm64-v8a first |
-| UI | Paper and Ink, two colors, light and dark inversion |
-| Commit style | Local Conventional Commits, small logical commits, no push without approval |
+| Decision       | Value                                                                       |
+| -------------- | --------------------------------------------------------------------------- |
+| App name       | ADB Local                                                                   |
+| App id         | `dev.uzair.adblocal` (Linux desktop id and Android applicationId)           |
+| Repository     | `github.com/uzairdeveloper223/adb-local`                                    |
+| License        | GPL-2.0-or-later (see "License" below)                                      |
+| Desktop stack  | Electron + electron-vite + React + TypeScript + Tailwind CSS                |
+| Android stack  | Kotlin + Jetpack Compose, bundled AOSP `adb` binary                         |
+| Desktop target | Linux x86_64, AppImage only                                                 |
+| Android target | Android 11+ (API 30+), arm64-v8a first                                      |
+| UI             | Paper and Ink, two colors, light and dark inversion                         |
+| Commit style   | Local Conventional Commits, small logical commits, no push without approval |
 
 ### License
 
@@ -49,7 +49,7 @@ Verified against upstream on 2026-12-25.
      `adb mdns services`, then runs `adb pair host:port code`.
   2. Phone shows IP:port and a six-digit code; host runs `adb pair host:port code`.
   3. PC shows a terminal QR via `adb pair --qr`; the phone scans it (Android 17+).
-  After pairing, the connection endpoint is advertised as `_adb-tls-connect._tcp`.
+     After pairing, the connection endpoint is advertised as `_adb-tls-connect._tcp`.
 - **Electron 45** runs natively on Wayland under Wayland sessions. **electron-builder
   26.18** provides the static AppImage runtime toolset `1.0.3` (no FUSE2 dependency;
   `AppRun` adds `--no-sandbox` only when unprivileged user namespaces are blocked).
@@ -124,7 +124,7 @@ release APK attached to GitHub Releases. No Google Play Services dependencies
 (F-Droid friendly).
 
 **Scrcpy on Android (remote mirroring).** The Android app ships its own scrcpy client so
-a phone can mirror and control *another* Android device on the same Wi-Fi, without a
+a phone can mirror and control _another_ Android device on the same Wi-Fi, without a
 computer. Mirroring the phone you are holding onto itself is redundant, so scrcpy lives in
 Remote mode. The client reuses the official `scrcpy-server` from the scrcpy v5.2 release
 (Apache-2.0, same file the desktop app bundles) and speaks the scrcpy 5.2 wire protocol

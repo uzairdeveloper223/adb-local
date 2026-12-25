@@ -17,7 +17,15 @@ mkdirSync(outDir, { recursive: true })
 function render(size, target) {
   execFileSync(
     'inkscape',
-    [source, '--export-type=png', `--export-filename=${target}`, '-w', String(size), '-h', String(size)],
+    [
+      source,
+      '--export-type=png',
+      `--export-filename=${target}`,
+      '-w',
+      String(size),
+      '-h',
+      String(size),
+    ],
     { stdio: 'ignore' },
   )
 }

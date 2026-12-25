@@ -32,10 +32,10 @@ Files: `resources/brand/mark.svg`, `resources/brand/lockup.svg`,
 
 Two colors only.
 
-| Token | Hex | Role |
-| --- | --- | --- |
-| Ink | `#111110` | Text and inverted surfaces in light theme |
-| Bone | `#F2EFE6` | Surface in light theme, text in dark theme |
+| Token | Hex       | Role                                       |
+| ----- | --------- | ------------------------------------------ |
+| Ink   | `#111110` | Text and inverted surfaces in light theme  |
+| Bone  | `#F2EFE6` | Surface in light theme, text in dark theme |
 
 - Light theme: Bone background, Ink foreground.
 - Dark theme: Ink background, Bone foreground. Pure inversion; no separate palette.
@@ -54,22 +54,22 @@ status dots.
 
 ## Typography
 
-| Role | Family | Notes |
-| --- | --- | --- |
-| UI, headings, wordmark | Instrument Sans (variable, OFL) | SemiBold for wordmark and headings, tracking -0.02em |
-| Data, commands, terminal, labels | JetBrains Mono (variable, OFL) | Serials, IPs, file paths, command previews, uppercase micro labels |
+| Role                             | Family                          | Notes                                                              |
+| -------------------------------- | ------------------------------- | ------------------------------------------------------------------ |
+| UI, headings, wordmark           | Instrument Sans (variable, OFL) | SemiBold for wordmark and headings, tracking -0.02em               |
+| Data, commands, terminal, labels | JetBrains Mono (variable, OFL)  | Serials, IPs, file paths, command previews, uppercase micro labels |
 
 Both fonts are bundled through `@fontsource-variable/*`; no runtime font downloads.
 
 Scale:
 
-| Token | Size / line-height | Use |
-| --- | --- | --- |
-| display | 28 / 34 | Page titles |
-| title | 18 / 24 | Section titles, device name |
-| body | 13 / 20 | Default UI copy |
-| small | 12 / 16 | Secondary copy |
-| label | 11 / 16, uppercase, 0.06em tracking | Mono field labels and status |
+| Token   | Size / line-height                  | Use                          |
+| ------- | ----------------------------------- | ---------------------------- |
+| display | 28 / 34                             | Page titles                  |
+| title   | 18 / 24                             | Section titles, device name  |
+| body    | 13 / 20                             | Default UI copy              |
+| small   | 12 / 16                             | Secondary copy               |
+| label   | 11 / 16, uppercase, 0.06em tracking | Mono field labels and status |
 
 ## Shape and spacing
 

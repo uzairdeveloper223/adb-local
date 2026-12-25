@@ -1,4 +1,12 @@
-import type { Device, DeviceProps, DeviceState, FastbootDevice, LogcatEntry, MdnsService, Transport } from './types'
+import type {
+  Device,
+  DeviceProps,
+  DeviceState,
+  FastbootDevice,
+  LogcatEntry,
+  MdnsService,
+  Transport,
+} from './types'
 
 const ADB_STATE_PATTERN =
   /^(\S+)\s+(no permissions|device|unauthorized|offline|recovery|sideload|bootloader|authorizing|connecting|host)\b(.*)$/
@@ -146,7 +154,8 @@ export function parseFastbootDevices(output: string): FastbootDevice[] {
     if (!noPermissions && tokens.length >= 2 && !/fastboot/i.test(rest)) continue
     devices.push({
       serial,
-      transport: /\busb:/i.test(rest) || (tokens[1] === 'fastboot' && !noPermissions) ? 'usb' : 'unknown',
+      transport:
+        /\busb:/i.test(rest) || (tokens[1] === 'fastboot' && !noPermissions) ? 'usb' : 'unknown',
       ...(noPermissions ? { noPermissions: true } : {}),
     })
   }
@@ -266,7 +275,11 @@ export function toDeviceProps(props: Record<string, string>): DeviceProps {
 }
 
 /** Parse the result of `adb pair host:port code`. */
-export function parseAdbPairOutput(output: string): { ok: boolean; message: string; address?: string } {
+export function parseAdbPairOutput(output: string): {
+  ok: boolean
+  message: string
+  address?: string
+} {
   const success = /Successfully paired to\s+(\S+)/i.exec(output)
   if (success) {
     return { ok: true, message: 'Successfully paired', address: success[1] }
@@ -299,10 +312,7 @@ export function parseAdbConnectOutput(output: string): { ok: boolean; message: s
 }
 
 /** Parse one logcat `threadtime` line. */
-export function parseLogcatLine(
-  raw: string,
-  id: number,
-): LogcatEntry | null {
+export function parseLogcatLine(raw: string, id: number): LogcatEntry | null {
   const line = raw.replace(/\r$/, '')
   if (!line) return null
   const match =
@@ -342,13 +352,13 @@ export function parseScrcpyList(kind: string, output: string): string[] {
     .filter(Boolean)
   if (kind === 'apps') {
     return lines
-      .map((l) => /^\*\s+([A-Za-z0-9_.]+)/.exec(l)?.[1] ?? /^([A-Za-z0-9_.]+)\s*-/.exec(l)?.[1] ?? '')
+      .map(
+        (l) => /^\*\s+([A-Za-z0-9_.]+)/.exec(l)?.[1] ?? /^([A-Za-z0-9_.]+)\s*-/.exec(l)?.[1] ?? '',
+      )
       .filter(Boolean)
   }
   if (kind === 'displays') {
-    return lines
-      .map((l) => /^--display-id=(\d+)/.exec(l)?.[1] ?? '')
-      .filter(Boolean)
+    return lines.map((l) => /^--display-id=(\d+)/.exec(l)?.[1] ?? '').filter(Boolean)
   }
   return lines
 }

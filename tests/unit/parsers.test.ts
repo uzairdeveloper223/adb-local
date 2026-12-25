@@ -196,9 +196,8 @@ describe('logcat and list parsers', () => {
       'com.android.chrome',
       'org.mozilla.firefox',
     ])
-    expect(parseScrcpyList('displays', '--display-id=0    (1080x2400)\n--display-id=2    (1080x2400)\n')).toEqual([
-      '0',
-      '2',
-    ])
+    expect(
+      parseScrcpyList('displays', '--display-id=0    (1080x2400)\n--display-id=2    (1080x2400)\n'),
+    ).toEqual(['0', '2'])
   })
 })

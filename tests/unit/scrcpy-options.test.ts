@@ -49,7 +49,7 @@ describe('scrcpy 5.2 option coverage', () => {
         'video-codec': 'h265',
         'video-bit-rate': ' 2M ',
         'new-display': '1920x1080/420',
-        'record': 'session.mp4',
+        record: 'session.mp4',
         'video-source': 'not-a-real-source',
         'window-title': '   ',
       },
@@ -78,9 +78,9 @@ describe('scrcpy 5.2 option coverage', () => {
 
   it('prefers selector flags over the serial', () => {
     expect(buildScrcpyArgs({ 'select-tcpip': true }, { serial: 'ABC' })).toEqual(['--select-tcpip'])
-    expect(buildScrcpyArgs({ 'select-usb': true, 'select-tcpip': true }, { serial: 'ABC' })).toEqual([
-      '--select-usb',
-    ])
+    expect(
+      buildScrcpyArgs({ 'select-usb': true, 'select-tcpip': true }, { serial: 'ABC' }),
+    ).toEqual(['--select-usb'])
   })
 
   it('produces a safely quoted preview with single-arg equals form', () => {

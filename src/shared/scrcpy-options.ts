@@ -1235,17 +1235,26 @@ export function scrcpyWarnings(state: ScrcpyState): string[] {
     warnings.push('OTG mode disables mirroring; virtual display options have no effect.')
   }
   if (has('flex-display') && !virtualDisplay) {
-    warnings.push('Resizable virtual display needs New virtual display to be enabled with a value or bare toggle.')
+    warnings.push(
+      'Resizable virtual display needs New virtual display to be enabled with a value or bare toggle.',
+    )
   }
-  for (const key of ['vd-name', 'vd-desktop-mode', 'no-vd-destroy-content', 'no-vd-system-decorations']) {
+  for (const key of [
+    'vd-name',
+    'vd-desktop-mode',
+    'no-vd-destroy-content',
+    'no-vd-system-decorations',
+  ]) {
     if (isSet(key) && !virtualDisplay) {
-      warnings.push(`"${SCRCPY_OPTION_MAP.get(key)?.label ?? key}" only applies to a new virtual display.`)
+      warnings.push(
+        `"${SCRCPY_OPTION_MAP.get(key)?.label ?? key}" only applies to a new virtual display.`,
+      )
     }
   }
 
-  const cameraKeys = SCRCPY_OPTIONS.filter(
-    (o) => o.group === 'camera' && isSet(o.key),
-  ).map((o) => o.label)
+  const cameraKeys = SCRCPY_OPTIONS.filter((o) => o.group === 'camera' && isSet(o.key)).map(
+    (o) => o.label,
+  )
   if (cameraKeys.length > 0 && text('video-source') !== 'camera') {
     warnings.push('Camera options are set but Video source is not camera; scrcpy will ignore them.')
   }
@@ -1270,7 +1279,11 @@ export function emitterFlags(): string[] {
 }
 
 /** Keys that are actions rather than launch options; exposed as buttons in the Mirror panel. */
-export const SCRCPY_LIST_ACTIONS: readonly { kind: 'apps' | 'displays' | 'cameras' | 'camera-sizes' | 'encoders'; flag: string; label: string }[] = [
+export const SCRCPY_LIST_ACTIONS: readonly {
+  kind: 'apps' | 'displays' | 'cameras' | 'camera-sizes' | 'encoders'
+  flag: string
+  label: string
+}[] = [
   { kind: 'apps', flag: '--list-apps', label: 'List apps' },
   { kind: 'displays', flag: '--list-displays', label: 'List displays' },
   { kind: 'cameras', flag: '--list-cameras', label: 'List cameras' },

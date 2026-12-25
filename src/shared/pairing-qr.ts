@@ -3,9 +3,7 @@ export interface ParsedQrPayload {
   code: string
 }
 
-export type QrParseResult =
-  | { ok: true; value: ParsedQrPayload }
-  | { ok: false; error: string }
+export type QrParseResult = { ok: true; value: ParsedQrPayload } | { ok: false; error: string }
 
 /**
  * Parse the QR payload shown by Android's Wireless debugging screen:

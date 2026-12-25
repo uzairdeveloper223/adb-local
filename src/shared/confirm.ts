@@ -28,8 +28,7 @@ const ACTIONS: Record<string, Omit<DestructiveActionInfo, 'action'>> = {
   },
   'fastboot:lock': {
     title: 'Lock bootloader',
-    consequence:
-      'Erases all user data. Locking with a non-stock image can brick the device.',
+    consequence: 'Erases all user data. Locking with a non-stock image can brick the device.',
     requiresTypedSerial: true,
   },
   'fastboot:boot': {

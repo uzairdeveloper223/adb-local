@@ -5,5 +5,3 @@ declare global {
     adbLocal: AdbLocalBridge
   }
 }
-
-export {}
