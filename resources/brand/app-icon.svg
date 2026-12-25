@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="ADB Local">
+  <rect width="1024" height="1024" fill="#111110"/>
+  <g transform="translate(224 224) scale(9)" fill="none">
+    <path d="M25 12H10V52H25" stroke="#F2EFE6" stroke-width="6" stroke-linecap="butt" stroke-linejoin="miter"/>
+    <path d="M39 12H54V52H39" stroke="#F2EFE6" stroke-width="6" stroke-linecap="butt" stroke-linejoin="miter"/>
+    <rect x="28" y="28" width="8" height="8" fill="#F2EFE6"/>
+  </g>
+</svg>
