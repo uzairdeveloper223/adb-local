@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ADB Local — Local-only Android device toolbench</title>
+    <meta
+      name="description"
+      content="ADB Local is a local-only Android device toolbench for Linux and Android: ADB, wireless pairing, scrcpy mirroring, a device shell, logcat and fastboot. No accounts, no telemetry, no cloud."
+    />
+    <meta name="theme-color" content="#111110" />
+    <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script>
+      ;(() => {
+        try {
+          const saved = localStorage.getItem('adblocal-theme')
+          const dark = window.matchMedia('(prefers-color-scheme: dark)').matches
+          document.documentElement.dataset.theme =
+            saved === 'light' || saved === 'dark' ? saved : dark ? 'dark' : 'light'
+        } catch {
+          // Keep the default light theme when storage is unavailable.
+        }
+      })()
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="wrap header-row">
+        <a class="brand" href="./" aria-label="ADB Local home">
+          <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <path
+              d="M25 12H10V52H25"
+              stroke="currentColor"
+              stroke-width="6"
+              stroke-linecap="butt"
+              stroke-linejoin="miter"
+            />
+            <path
+              d="M39 12H54V52H39"
+              stroke="currentColor"
+              stroke-width="6"
+              stroke-linecap="butt"
+              stroke-linejoin="miter"
+            />
+            <rect x="28" y="28" width="8" height="8" fill="currentColor" />
+          </svg>
+          ADB Local
+        </a>
+        <nav class="site-nav" aria-label="Main">
+          <a href="#features">Features</a>
+          <a href="#screenshots">Screenshots</a>
+          <a href="#android">Android</a>
+          <a href="#download">Download</a>
+          <a href="https://github.com/uzairdeveloper223/adb-local">Source</a>
+        </nav>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle colour theme">
+          Theme
+        </button>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="wrap hero-grid">
+          <div>
+            <span class="label">Linux x86_64 · Android 11+ · GPL-2.0-or-later</span>
+            <h1 id="hero-title">Android tools, kept on your bench.</h1>
+            <p class="lead">
+              ADB Local is a local-only Android device toolbench. Manage devices with ADB,
+              wireless pairing, scrcpy mirroring, a device shell, logcat and fastboot. No
+              accounts. No telemetry. No cloud. All data stays on your computer.
+            </p>
+            <div class="actions">
+              <a
+                class="button button-primary"
+                href="https://github.com/uzairdeveloper223/adb-local/releases/latest"
+              >
+                Download 0.1.0
+              </a>
+              <a class="button" href="https://github.com/uzairdeveloper223/adb-local">
+                View source
+              </a>
+              <a class="button" href="#download">Build from source</a>
+            </div>
+            <dl class="facts">
+              <div>
+                <dt>Desktop</dt>
+                <dd>Linux x86_64 AppImage</dd>
+              </div>
+              <div>
+                <dt>Android</dt>
+                <dd>arm64-v8a APK</dd>
+              </div>
+              <div>
+                <dt>Bundled</dt>
+                <dd>adb 37.0.4 · scrcpy 5.2</dd>
+              </div>
+              <div>
+                <dt>ADB server</dt>
+                <dd>Private port 5038</dd>
+              </div>
+            </dl>
+          </div>
+          <figure>
+            <img
+              class="shot"
+              src="./assets/screenshots/desktop-device.png"
+              width="1440"
+              height="900"
+              alt="ADB Local desktop app showing a Pixel 8 device overview with serial, Android version, battery, storage and quick actions."
+            />
+            <figcaption>Device overview with live values from adb and the bundled tools.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="features" aria-labelledby="features-title">
+        <div class="wrap">
+          <div class="section-head">
+            <div>
+              <span class="label">Toolbench</span>
+              <h2 id="features-title">Everything for one device session.</h2>
+            </div>
+            <p>
+              Every view is divided by rules and built for repeated use. Tool output stays on this
+              computer and the app runs its own ADB server, so it never stops or conflicts with
+              another ADB server you use.
+            </p>
+          </div>
+          <div class="feature-grid">
+            <article class="feature">
+              <span class="label">01 · Devices</span>
+              <h3>Device overview</h3>
+              <p>
+                Live device list from adb devices -l, details from getprop, battery, storage and
+                screen size, reboot menu, screenshot and APK install.
+              </p>
+            </article>
+            <article class="feature">
+              <span class="label">02 · Connect</span>
+              <h3>Wireless pairing</h3>
+              <p>
+                Pair with a phone QR from the camera or an image, a six-digit code, a PC QR for
+                Android 17, mDNS discovery, manual connect and USB to TCP/IP.
+              </p>
+            </article>
+            <article class="feature">
+              <span class="label">03 · Mirror</span>
+              <h3>scrcpy launcher</h3>
+              <p>
+                Full scrcpy 5.2 option surface in groups, presets, saved profiles, live command
+                preview, device pickers, session manager and a shortcut sheet.
+              </p>
+            </article>
+            <article class="feature">
+              <span class="label">04 · Shell</span>
+              <h3>Tabbed shell</h3>
+              <p>
+                Tabbed adb shell with xterm.js and node-pty, built-in and user snippets, one-shot
+                commands with exit codes, output and cancellation.
+              </p>
+            </article>
+            <article class="feature">
+              <span class="label">05 · Logcat</span>
+              <h3>Live log stream</h3>
+              <p>
+                Streaming logcat -v threadtime with level, tag and text filters, pause, clear,
+                auto-scroll and text export. The buffer stays capped.
+              </p>
+            </article>
+            <article class="feature">
+              <span class="label">06 · Fastboot</span>
+              <h3>Bootloader work</h3>
+              <p>
+                getvar details, slot and unlock state, reboot, slot switching, slot-aware flash,
+                temporary boot, unlock, lock and wipe behind an exact typed serial check.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="connect-title">
+        <div class="wrap split">
+          <figure>
+            <img
+              class="shot"
+              src="./assets/screenshots/desktop-connect.png"
+              width="1440"
+              height="900"
+              loading="lazy"
+              alt="Connect view in ADB Local showing mDNS services, manual connect, USB to TCP/IP and troubleshooting notes."
+            />
+            <figcaption>Connect: pairing tabs, mDNS discovery and troubleshooting in one place.</figcaption>
+          </figure>
+          <div>
+            <span class="label">Wireless debugging</span>
+            <h2 id="connect-title">Pair once. Connect from the bench.</h2>
+            <p>
+              Android rescans its mDNS services, then connects through the private ADB server.
+              Guest Wi-Fi and client isolation are explained in the view instead of failing
+              silently. adb cannot unpair a phone, and the app says so.
+            </p>
+            <ul>
+              <li>Phone QR with webcam or image fallback</li>
+              <li>Six-digit pairing code with IP and port</li>
+              <li>PC QR for Android 17+ using the bundled adb 37</li>
+              <li>mDNS services with pairing and connect kinds</li>
+              <li>Manual connect, USB to TCP/IP and disconnect all</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="screenshots" aria-labelledby="screenshots-title">
+        <div class="wrap">
+          <div class="section-head">
+            <div>
+              <span class="label">Screenshots</span>
+              <h2 id="screenshots-title">Paper and Ink.</h2>
+            </div>
+            <p>
+              One palette, two themes and no decoration. Hairline rules divide regions; status is
+              shown with shape and text, never colour alone.
+            </p>
+          </div>
+          <div class="gallery">
+            <figure>
+              <img
+                class="shot"
+                src="./assets/screenshots/desktop-mirror.png"
+                width="1440"
+                height="900"
+                loading="lazy"
+                alt="Mirror view with scrcpy option groups and a live command preview."
+              />
+              <figcaption>Mirror: scrcpy options, presets and a live command preview.</figcaption>
+            </figure>
+            <figure>
+              <img
+                class="shot"
+                src="./assets/screenshots/desktop-shell.png"
+                width="1440"
+                height="900"
+                loading="lazy"
+                alt="Shell view with an interactive terminal and one-shot command tab."
+              />
+              <figcaption>Shell: interactive terminal tabs, snippets and one-shot commands.</figcaption>
+            </figure>
+            <figure>
+              <img
+                class="shot"
+                src="./assets/screenshots/desktop-logcat.png"
+                width="1440"
+                height="900"
+                loading="lazy"
+                alt="Logcat view with streamed log entries and filter controls."
+              />
+              <figcaption>Logcat: streamed entries with level, tag and text filters.</figcaption>
+            </figure>
+            <figure>
+              <img
+                class="shot"
+                src="./assets/screenshots/desktop-fastboot.png"
+                width="1440"
+                height="900"
+                loading="lazy"
+                alt="Fastboot view with bootloader variables, slots and destructive actions."
+              />
+              <figcaption>Fastboot: variables, slots and typed confirmation for destructive actions.</figcaption>
+            </figure>
+            <figure>
+              <img
+                class="shot"
+                src="./assets/screenshots/desktop-logcat-dark.png"
+                width="1440"
+                height="900"
+                loading="lazy"
+                alt="Logcat view in the dark Ink theme."
+              />
+              <figcaption>Dark theme is a pure Ink and Bone inversion.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section id="android" aria-labelledby="android-title">
+        <div class="wrap split">
+          <div>
+            <span class="label">Android app</span>
+            <h2 id="android-title">The toolbench, on the phone.</h2>
+            <p>
+              The Android app is a separate Kotlin and Compose project. It bundles an arm64 adb
+              from Termux android-tools 37.0.1 with its shared libraries, 16 KB page aligned, plus
+              scrcpy-server 5.2. It uses no Play Services.
+            </p>
+            <ul>
+              <li>Android 11 or newer, arm64-v8a</li>
+              <li>Local mode: pair this phone with its own Wireless debugging over loopback</li>
+              <li>Remote mode (beta): drive another phone over Wi-Fi with embedded scrcpy</li>
+              <li>Workspace: device facts, shell with snippets and history, logcat, screenshots</li>
+              <li>Signed release APK when keystore secrets are configured; debug-signed otherwise</li>
+            </ul>
+          </div>
+          <div class="android-grid">
+            <div>
+              <span class="label">Local mode</span>
+              <h3>This phone</h3>
+              <p>
+                Pairs over 127.0.0.1 and gives a shell with the shell UID. It does not mirror the
+                phone onto itself.
+              </p>
+            </div>
+            <div>
+              <span class="label">Remote mode · beta</span>
+              <h3>Another phone</h3>
+              <p>
+                QR or code pairing, mDNS discovery, device info, shell, logcat, screenshots, APK
+                install, reboot and embedded scrcpy mirroring.
+              </p>
+            </div>
+            <div>
+              <span class="label">Capture</span>
+              <h3>QR scanner</h3>
+              <p>
+                CameraX preview with ZXing core parses Wi-Fi style ADB pairing payloads on device,
+                without Play Services.
+              </p>
+            </div>
+            <div>
+              <span class="label">Session</span>
+              <h3>Foreground service</h3>
+              <p>
+                A special-use foreground service keeps the wireless session alive while the app
+                is backgrounded.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="download" aria-labelledby="download-title">
+        <div class="wrap">
+          <div class="section-head">
+            <div>
+              <span class="label">Download · 0.1.0</span>
+              <h2 id="download-title">Get the release.</h2>
+            </div>
+            <p>
+              Every release includes SHA-256 checksums. The desktop AppImage is x86_64; the
+              Android APK is arm64-v8a. Build from source if you prefer.
+            </p>
+          </div>
+          <div class="download-grid">
+            <div class="download-card">
+              <span class="label">Desktop · Linux x86_64</span>
+              <h3>ADB Local AppImage</h3>
+              <p>
+                Bundles adb, fastboot and scrcpy 5.2. Make it executable and run it; udev rules
+                for USB access are shown in Settings and shipped in the repository.
+              </p>
+              <a
+                class="button button-primary"
+                href="https://github.com/uzairdeveloper223/adb-local/releases/latest"
+              >
+                Download AppImage
+              </a>
+            </div>
+            <div class="download-card">
+              <span class="label">Android · arm64-v8a</span>
+              <h3>ADB Local APK</h3>
+              <p>
+                Android 11 or newer. Release builds are signed when the keystore secrets are set;
+                otherwise the workflow attaches a debug-signed APK with a -debug suffix.
+              </p>
+              <a
+                class="button button-primary"
+                href="https://github.com/uzairdeveloper223/adb-local/releases/latest"
+              >
+                Download APK
+              </a>
+            </div>
+          </div>
+          <span class="label">Build from source</span>
+          <pre class="terminal"><code>git clone https://github.com/uzairdeveloper223/adb-local.git
+cd adb-local
+pnpm install
+pnpm fetch:binaries
+pnpm dev
+
+# Android app (JDK 21, Android SDK 35)
+pnpm fetch:android
+cd android
+ANDROID_HOME="$HOME/Android/Sdk" ./gradlew :app:testDebugUnitTest :app:assembleDebug</code></pre>
+          <p class="note">
+            Automated checks cover the desktop app and the Android core with fake binaries.
+            Real-device checks are tracked in the
+            <a href="https://github.com/uzairdeveloper223/adb-local/blob/main/docs/testing.md"
+              >manual test matrix</a
+            >.
+          </p>
+          <p class="note">
+            Desktop requires Linux x86_64 and Node.js 24 for development. Android builds need JDK
+            21, Android SDK platform 35, build tools 35.0.0 and patchelf. Bundled tools are
+            verified with pinned SHA-256 checksums before use.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-row">
+        <span>ADB Local · GPL-2.0-or-later · bundled tools under Apache-2.0</span>
+        <div class="footer-links">
+          <a href="https://github.com/uzairdeveloper223/adb-local">Repository</a>
+          <a href="https://github.com/uzairdeveloper223/adb-local/releases">Releases</a>
+          <a href="https://github.com/uzairdeveloper223/adb-local/issues">Issues</a>
+          <a href="https://github.com/uzairdeveloper223/adb-local/blob/main/THIRD_PARTY_NOTICES.md"
+            >Notices</a
+          >
+          <a href="https://github.com/uzairdeveloper223/adb-local/blob/main/LICENSE.txt">License</a>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      ;(() => {
+        const button = document.getElementById('theme-toggle')
+        if (!button) return
+        const root = document.documentElement
+        const render = () => {
+          const next = root.dataset.theme === 'dark' ? 'light' : 'dark'
+          button.textContent = next === 'dark' ? 'Dark' : 'Light'
+          button.setAttribute('aria-label', `Switch to ${next} theme`)
+        }
+        render()
+        button.addEventListener('click', () => {
+          const next = root.dataset.theme === 'dark' ? 'light' : 'dark'
+          root.dataset.theme = next
+          try {
+            localStorage.setItem('adblocal-theme', next)
+          } catch {
+            // Theme still applies for this visit.
+          }
+          render()
+        })
+      })()
+    </script>
+  </body>
+</html>
