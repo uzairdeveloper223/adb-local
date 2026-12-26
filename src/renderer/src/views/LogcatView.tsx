@@ -74,12 +74,14 @@ export function LogcatView() {
   )
   const shown =
     filtered.length > MAX_RENDERED ? filtered.slice(filtered.length - MAX_RENDERED) : filtered
+  const lastShownId = shown.length > 0 ? shown[shown.length - 1]?.id : null
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: lastShownId and shown.length scroll after new entries render.
   useEffect(() => {
     if (!autoScroll || paused) return
     const el = listRef.current
     if (el) el.scrollTop = el.scrollHeight
-  }, [autoScroll, paused])
+  }, [autoScroll, paused, lastShownId, shown.length])
 
   const start = async () => {
     if (!serial) return

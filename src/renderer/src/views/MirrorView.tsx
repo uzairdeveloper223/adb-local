@@ -340,11 +340,14 @@ export function MirrorView() {
       setState((previous) => ({ ...previous, 'video-source': 'camera', 'camera-id': value }))
       setPresetId(null)
     } else if (kind === 'camera-sizes') {
-      void navigator.clipboard.writeText(value)
-      notify('info', 'Camera size copied to the clipboard.')
+      setOption('camera-size', value)
     } else {
-      void navigator.clipboard.writeText(value)
-      notify('info', 'Encoder copied to the clipboard.')
+      const match = /^(video|audio)-encoder=(.+)$/.exec(value)
+      if (match) {
+        setOption(`${match[1]}-encoder`, match[2])
+      } else {
+        notify('error', 'Could not read that encoder entry.')
+      }
     }
   }
 
@@ -524,7 +527,7 @@ export function MirrorView() {
 
         <Section
           title="Device pickers"
-          description="Read lists from the device through scrcpy's list actions. Apps fill Start app, displays fill Display, cameras fill Camera ID."
+          description="Read lists from the device through scrcpy's list actions. Apps fill Start app, displays fill Display ID, cameras fill Camera ID, camera sizes fill Camera size and encoders fill Video or Audio encoder."
         >
           <div className="flex flex-wrap gap-2">
             {SCRCPY_LIST_ACTIONS.map((action) => (
@@ -567,7 +570,7 @@ export function MirrorView() {
                         variant="ghost"
                         onClick={() => applyListItem(listKind, item)}
                       >
-                        {listKind === 'camera-sizes' || listKind === 'encoders' ? 'Copy' : 'Use'}
+                        Use
                       </Button>
                     </li>
                   ))}

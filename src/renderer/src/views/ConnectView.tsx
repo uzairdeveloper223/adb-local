@@ -3,7 +3,7 @@ import type { MdnsService, PairingStepStatus } from '@shared/types'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { IconCamera, IconLink, IconQr, IconRefresh, IconWifi } from '../components/Icons'
 import { PageHeader } from '../components/Page'
-import { Button, Empty, Field, InlineNote, Input, StatusPill, Tabs } from '../components/ui'
+import { Button, Empty, Facts, Field, InlineNote, Input, StatusPill, Tabs } from '../components/ui'
 import { parseHostPort } from '../lib/format'
 import { decodeQrFromBlob, decodeQrFromImageData } from '../lib/qr'
 import { bridge, useApp } from '../lib/store'
@@ -79,7 +79,6 @@ function usePairingStart() {
 }
 
 function PhoneQrPanel() {
-  const _notify = useApp((s) => s.notify)
   const startPairing = usePairingStart()
   const [cameraOn, setCameraOn] = useState(false)
   const [cameraError, setCameraError] = useState<string | null>(null)
@@ -384,9 +383,10 @@ function PcQrPanel() {
     return window.adbLocal.onPairQrExit(() => setRunning(false))
   }, [])
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: output re-runs the scroll after new chunks render.
   useEffect(() => {
     if (preRef.current) preRef.current.scrollTop = preRef.current.scrollHeight
-  }, [])
+  }, [output])
 
   const start = async () => {
     reset()
@@ -677,6 +677,40 @@ function AddressPanel() {
             ))}
           </ul>
         )}
+      </div>
+
+      <div className="border border-rule p-4">
+        <span className="label text-muted">Troubleshooting</span>
+        <Facts
+          items={[
+            {
+              label: 'ADB server',
+              value: snapshot?.server
+                ? `${snapshot.server.running ? 'running' : 'stopped'} on port ${snapshot.server.port}`
+                : 'not loaded',
+            },
+            {
+              label: 'mDNS backend',
+              value: mdnsBackend ?? (mdnsAvailable ? 'available' : 'not reported'),
+            },
+          ]}
+        />
+        <ul className="mt-3 list-disc pl-5 text-[12px] leading-5 text-muted">
+          <li>
+            If mDNS lists no services, keep the phone and this computer on the same Wi-Fi network.
+            Guest and corporate networks often enable client isolation, which blocks multicast
+            traffic on UDP 5353. Manual connect with the IP address and port from Wireless debugging
+            still works.
+          </li>
+          <li>
+            If the ADB server is stopped, restart it from Settings. Changing the private port there
+            restarts the server automatically.
+          </li>
+          <li>
+            adb cannot unpair a phone. To forget this computer, open Wireless debugging on the
+            phone, tap the saved device name and choose Forget, then pair again.
+          </li>
+        </ul>
       </div>
     </div>
   )

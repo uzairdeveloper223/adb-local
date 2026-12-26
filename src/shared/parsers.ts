@@ -362,7 +362,19 @@ export function parseScrcpyList(kind: string, output: string): string[] {
       .filter(Boolean)
   }
   if (kind === 'displays') {
-    return lines.map((l) => /^--display-id=(\d+)/.exec(l)?.[1] ?? '').filter(Boolean)
+    return lines.map((l) => /--display-id=(\d+)/.exec(l)?.[1] ?? '').filter(Boolean)
+  }
+  if (kind === 'cameras') {
+    return lines.map((l) => /--camera-id=(\S+)/.exec(l)?.[1] ?? '').filter(Boolean)
+  }
+  if (kind === 'camera-sizes') {
+    return lines.map((l) => /--camera-size=(\S+)/.exec(l)?.[1] ?? '').filter(Boolean)
+  }
+  if (kind === 'encoders') {
+    return lines
+      .map((l) => /--(video|audio)-encoder=(\S+)/.exec(l))
+      .filter((match): match is RegExpExecArray => match !== null)
+      .map((match) => `${match[1]}-encoder=${match[2]}`)
   }
   return lines
 }

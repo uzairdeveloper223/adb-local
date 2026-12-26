@@ -205,5 +205,17 @@ describe('logcat and list parsers', () => {
         '  com.example.notes\n* org.mozilla.firefox - Firefox\ncom.android.settings - Settings\n',
       ),
     ).toEqual(['com.example.notes', 'org.mozilla.firefox', 'com.android.settings'])
+    expect(
+      parseScrcpyList('cameras', ' --camera-id=0    (back, 4080x3072)\n --camera-id=1 (front)\n'),
+    ).toEqual(['0', '1'])
+    expect(
+      parseScrcpyList('camera-sizes', ' --camera-size=4080x3072\n --camera-size=1920x1080\n'),
+    ).toEqual(['4080x3072', '1920x1080'])
+    expect(
+      parseScrcpyList(
+        'encoders',
+        ' --video-encoder=c2.qti.avc.encoder\n --audio-encoder=c2.android.opus.encoder\n',
+      ),
+    ).toEqual(['video-encoder=c2.qti.avc.encoder', 'audio-encoder=c2.android.opus.encoder'])
   })
 })
