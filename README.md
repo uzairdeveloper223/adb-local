@@ -8,7 +8,9 @@ No accounts. No telemetry. No cloud. All data stays on your computer.
 ## Status
 
 Desktop (Linux x86_64 AppImage) is in development, version 0.1.0.
-The Android app described in [docs/PLAN.md](docs/PLAN.md) is not started yet.
+The Android app (arm64-v8a, Android 11+) is implemented and builds a debug
+APK; mirroring, Local mode and 16 KB-page devices still need the real-device
+pass in [docs/testing.md](docs/testing.md) before a release is claimed.
 
 ## Features
 
@@ -52,19 +54,52 @@ Bundled tools go to `resources/bin/`, which is not committed.
 
 ## Scripts
 
-| Command          | Purpose                                               |
-| ---------------- | ----------------------------------------------------- |
-| `pnpm dev`       | Run the app in development mode                       |
-| `pnpm build`     | Build main, preload and renderer bundles              |
-| `pnpm typecheck` | Typecheck main/preload and renderer code              |
-| `pnpm lint`      | Run Biome checks                                      |
-| `pnpm format`    | Format code with Biome                                |
-| `pnpm test`      | Run unit tests with Vitest                            |
-| `pnpm test:e2e`  | Run Playwright end-to-end tests against fake binaries |
-| `pnpm dist`      | Build the Linux x86_64 AppImage                       |
-| `pnpm dist:dir`  | Build an unpacked Linux directory                     |
+| Command              | Purpose                                                     |
+| -------------------- | ----------------------------------------------------------- |
+| `pnpm dev`           | Run the app in development mode                             |
+| `pnpm build`         | Build main, preload and renderer bundles                    |
+| `pnpm typecheck`     | Typecheck main/preload and renderer code                    |
+| `pnpm lint`          | Run Biome checks                                            |
+| `pnpm format`        | Format code with Biome                                      |
+| `pnpm test`          | Run unit tests with Vitest                                  |
+| `pnpm test:e2e`      | Run Playwright end-to-end tests against fake binaries       |
+| `pnpm dist`          | Build the Linux x86_64 AppImage                             |
+| `pnpm dist:dir`      | Build an unpacked Linux directory                           |
+| `pnpm fetch:android` | Fetch pinned Android adb + scrcpy-server (needs `patchelf`) |
 
 Run `pnpm build` before `pnpm test:e2e`.
+
+## Android app
+
+The Android app is a separate Gradle project in `android/`. It ships two modes:
+
+- **Local** pairs the app with this phone's own Wireless debugging over
+  loopback and gives a shell with the shell UID. It does not mirror the phone
+  onto itself.
+- **Remote (beta)** drives another Android phone over Wi-Fi: QR or code
+  pairing, mDNS discovery, device info, shell with snippets and history,
+  logcat, screenshots, APK install, reboot and embedded scrcpy mirroring with
+  touch, scroll, keys and text input.
+
+The bundled arm64 `adb` (Termux `android-tools` 37.0.1, with its shared
+libraries) runs from the app's `nativeLibraryDir` and is 16 KB page aligned.
+`scrcpy-server` 5.2 is bundled as an uncompressed asset. No Play Services are
+used.
+
+Requirements: JDK 21, Android SDK platform 35, build tools 35.0.0, Node.js 24
+and `patchelf` (plus binutils and xz-utils). Then:
+
+```bash
+pnpm fetch:android
+cd android
+ANDROID_HOME="$HOME/Android/Sdk" ./gradlew :app:testDebugUnitTest :app:assembleDebug
+```
+
+The debug APK lands in `android/app/build/outputs/apk/debug/app-debug.apk`.
+Release signing is enabled when `ADBLOCAL_KEYSTORE_FILE`,
+`ADBLOCAL_KEYSTORE_PASSWORD`, `ADBLOCAL_KEY_ALIAS` and `ADBLOCAL_KEY_PASSWORD`
+are set; the release workflow decodes an optional base64 keystore from the
+matching GitHub secrets and falls back to a debug-signed APK otherwise.
 
 ## USB access on Linux
 
@@ -88,6 +123,28 @@ The app runs its own ADB server on a private port, so it never stops or
 conflicts with another ADB server you use. scrcpy opens its own window; the
 app supervises the process and exposes every option.
 
+The Android app lives in `android/app/src/main/java/dev/uzair/adblocal/`:
+
+- `core/` — process runner around the bundled adb, command result and parser
+  models, pairing state machine, wireless snippets, pairing QR parsing and
+  persisted command history.
+- `scrcpy/` — Kotlin implementation of the scrcpy 5.2 wire protocol, H.264
+  `MediaCodec` decoder into a `Surface`, and control message writers.
+- `remote/` — `NsdManager` mDNS discovery for pairing and connect services.
+- `service/` — special-use foreground service and session bus that keep the
+  wireless session alive while the app is backgrounded.
+- `ui/` — Compose screens for Home, Pairing (Local and Remote), Workspace
+  (Info, Shell, Logcat), QR scanner and Mirror, built from Paper-and-Ink
+  primitives.
+
+Android builds fetch their native inputs with `pnpm fetch:android`; the
+script verifies SHA-256 for every Termux `.deb` and the scrcpy archive,
+checks every ELF load segment for 16 KB alignment, rewrites versioned sonames
+(`libz.so.1` to `libz.so`, `libzstd.so.1` to `libzstd.so`), adds
+`DT_RUNPATH=$ORIGIN` with `patchelf --page-size 16384`, and installs `adb` as
+`jniLibs/arm64-v8a/libadb.so` so Android extracts it next to the other
+libraries. `scrcpy-server` is bundled uncompressed in `assets/`.
+
 Read [docs/PLAN.md](docs/PLAN.md) for the product plan, [docs/BRAND.md](docs/BRAND.md)
 for the Paper and Ink design system and [docs/adr/](docs/adr/) for the
 architecture decisions.
@@ -97,9 +154,11 @@ architecture decisions.
 - Unit tests: `pnpm test` (Vitest, 31 tests).
 - End-to-end tests: `pnpm build && pnpm test:e2e` (Playwright with Electron
   and fake `adb`, `fastboot` and `scrcpy` scripts; no device needed).
+- Android unit tests: `cd android && ./gradlew :app:testDebugUnitTest`
+  (parsers, pairing flow, pairing QR payloads, scrcpy protocol and controls).
 - Manual device matrix: [docs/testing.md](docs/testing.md).
 
-Unit tests and e2e tests need Node.js 24 or newer.
+Unit tests and e2e tests need Node.js 24 or newer; Android builds need JDK 21.
 
 ## Out of scope
 

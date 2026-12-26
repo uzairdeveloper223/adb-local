@@ -1,6 +1,6 @@
 # ADB Local — product and engineering plan
 
-Status: living document. Updated 2026-12-25.
+Status: living document. Updated 2026-12-26.
 
 ADB Local is an open-source, local-only Android toolbench: ADB devices, wireless
 pairing, scrcpy mirroring, a device shell, logcat and fastboot. It runs on Linux
@@ -105,9 +105,10 @@ Android 11+ (API 30+), Kotlin and Jetpack Compose, `dev.uzair.adblocal`, GPL-2.0
 Two modes, shipped in one app:
 
 - **Local (primary)** — an on-device ADB shell for this phone, LADB-style. The app
-  bundles an AOSP-built `adb` binary (arm64-v8a) as an executable native library,
-  starts a private adb server on loopback, and pairs/connects to the phone's own
-  Wireless debugging. Gives shell-UID access without root for privileged commands
+  bundles an AOSP-built `adb` binary (arm64-v8a; Termux `android-tools` 37.0.1 from
+  nmeum/android-tools) as an executable native library, starts a private adb server
+  on loopback, and pairs/connects to the phone's own Wireless debugging. Gives
+  shell-UID access without root for privileged commands
   (`pm uninstall --user 0`, `appops`, `settings`, `dumpsys`). Requires Android 11+
   Wireless debugging to stay enabled. Known caveats to document in-app: OEMs that
   hide or alter Wireless debugging; conflicts with Shizuku; ports rotate when
@@ -262,9 +263,32 @@ Details and tokens live in [BRAND.md](BRAND.md).
   Shizuku; native binary page alignment must be verified on 16 KB devices.
 - Initially x86_64 desktop and arm64 Android only.
 
+## Architecture — Android app
+
+- Single-activity Kotlin app, `minSdk 30`, `targetSdk 35`, arm64-v8a, Jetpack Compose
+  Material 3 skinned with Paper and Ink tokens.
+- `core/` holds the process runner around the bundled adb, command result/parsers,
+  pairing state machine, snippets, pairing QR parsing and command history. A private
+  adb server runs on a fixed app port with `HOME` and `TMPDIR` in app-private storage.
+- `scrcpy/` implements the pinned scrcpy 5.2 protocol in Kotlin: server push, reverse
+  tunnel with forward fallback, H.264 decode via `MediaCodec` into a `SurfaceView`,
+  big-endian touch/key/scroll/text controls.
+- `remote/` discovers `_adb-tls-pairing._tcp` and `_adb-tls-connect._tcp` via
+  `NsdManager`; manual IP:port and the local loopback fallback cover blocked mDNS.
+- `service/` hosts a `specialUse` foreground service and session bus so a wireless
+  session survives backgrounding.
+- `ui/` contains Home, Pairing (shared Local/Remote), Workspace (Info, Shell, Logcat),
+  QrScanner (CameraX + ZXing core, no Play Services) and Mirror screens.
+- Native binaries: `scripts/fetch-android-binaries.mjs` verifies SHA-256-pinned Termux
+  `.deb` packages, extracts the arm64 ELF closure of adb, checks every LOAD segment is
+  16 KB aligned, rewrites versioned sonames and `DT_NEEDED`, sets `DT_RUNPATH=$ORIGIN`
+  with `patchelf --page-size 16384`, and packages adb as `jniLibs/.../libadb.so` with
+  `useLegacyPackaging = true` so it extracts next to its libraries and stays executable.
+  `scrcpy-server` is stored uncompressed in assets.
+
 ## Delivery status
 
-Updated 2026-12-25.
+Updated 2026-12-26.
 
 | Area                     | Status                                                                          |
 | ------------------------ | ------------------------------------------------------------------------------- |
@@ -273,7 +297,10 @@ Updated 2026-12-25.
 | Desktop packaging        | AppImage 0.1.0 builds; CI and release workflows added                           |
 | Desktop repo docs        | README, third-party notices and manual test matrix added                        |
 | Real-device verification | Pending the manual matrix in docs/testing.md                                    |
-| Android app (A0–A4)      | In progress: A0 Gradle and Compose scaffold started                             |
+| Android code (A0–A4)     | Implemented: Local and Remote modes, workspace, logcat, embedded scrcpy client  |
+| Android build            | Unit tests pass; debug APK builds with 16 KB-aligned native libraries; CI added |
+| Android hardening        | Release signing config, CI/release APK workflows and notices added              |
+| Android device checks    | Pending the Android section of docs/testing.md; release signing secrets needed  |
 
 ## Milestones
 
