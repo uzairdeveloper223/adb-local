@@ -33,8 +33,9 @@ session (Wayland or X11) and bundled tool versions for each run.
 - [ ] Phone QR: scan the pairing QR from a phone screen with the camera.
 - [ ] Phone QR fallback: upload a screenshot with "Decode image".
 - [ ] Pairing code: enter IP, port and six-digit code from the phone.
-- [ ] PC QR: `adb pair --qr` output appears for an Android 17 device and the
-      phone can scan it. Mark this as unverified if no Android 17 device is
+- [ ] PC QR: `adb pair --qr` output renders as white-on-black QR blocks (no
+      literal escape codes) and the phone can scan the whole code for an
+      Android 17 device. Mark this as unverified if no Android 17 device is
       available.
 - [ ] mDNS list shows pairing and connect services while Wireless debugging
       is open.

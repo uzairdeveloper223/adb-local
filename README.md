@@ -7,10 +7,13 @@ No accounts. No telemetry. No cloud. All data stays on your computer.
 
 ## Status
 
-Desktop (Linux x86_64 AppImage) is in development, version 0.1.0.
-The Android app (arm64-v8a, Android 11+) is implemented and builds a debug
-APK; mirroring, Local mode and 16 KB-page devices still need the real-device
-pass in [docs/testing.md](docs/testing.md) before a release is claimed.
+Version 0.1.0 is prepared for release. The desktop app builds a Linux x86_64
+AppImage and the Android app (arm64-v8a, Android 11+) builds a minified
+release APK. Automated desktop and Android checks pass on Node 24 and JDK 21.
+
+The real-device pass in [docs/testing.md](docs/testing.md) is still the last
+gate: mirroring, Local mode and 16 KB-page devices need a check on real
+hardware. Project page: <https://uzairdeveloper223.github.io/adb-local/>.
 
 ## Features
 
@@ -151,7 +154,7 @@ architecture decisions.
 
 ## Testing
 
-- Unit tests: `pnpm test` (Vitest, 31 tests).
+- Unit tests: `pnpm test` (Vitest, 42 tests).
 - End-to-end tests: `pnpm build && pnpm test:e2e` (Playwright with Electron
   and fake `adb`, `fastboot` and `scrcpy` scripts; no device needed).
 - Android unit tests: `cd android && ./gradlew :app:testDebugUnitTest`

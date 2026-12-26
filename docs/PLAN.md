@@ -293,12 +293,13 @@ Updated 2026-12-26.
 | Area                     | Status                                                                          |
 | ------------------------ | ------------------------------------------------------------------------------- |
 | Desktop code (M0–M5)     | Done: brand, shell, devices, pairing, mirror, shell, logcat, fastboot, settings |
-| Desktop tests            | 34 unit tests and 9 Playwright e2e tests pass on Node 24                        |
-| Desktop packaging        | AppImage 0.1.0 builds; CI and release workflows added                           |
+| Desktop tests            | 42 unit tests and 9 Playwright e2e tests pass on Node 24                        |
+| Desktop packaging        | AppImage 0.1.0 builds; CI smoke-launches it; release workflow publishes assets  |
 | Desktop repo docs        | README, third-party notices and manual test matrix added                        |
+| Project site             | GitHub Pages landing page in `site/` with the Pages workflow                    |
 | Real-device verification | Pending the manual matrix in docs/testing.md                                    |
 | Android code (A0–A4)     | Implemented: Local and Remote modes, workspace, logcat, embedded scrcpy client  |
-| Android build            | Unit tests pass; debug APK builds with 16 KB-aligned native libraries; CI added |
+| Android build            | 21 unit tests pass; debug and minified release APK build with 16 KB alignment   |
 | Android hardening        | Release signing config, CI/release APK workflows and notices added              |
 | Android device checks    | Pending the Android section of docs/testing.md; release signing secrets needed  |
 
