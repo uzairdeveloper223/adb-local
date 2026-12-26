@@ -37,6 +37,18 @@ hardware. Project page: <https://uzairdeveloper223.github.io/adb-local/>.
   server port, tool versions, udev helper command, diagnostics report, manual
   update check and license notes.
 
+## Screenshots
+
+<img src="site/assets/screenshots/desktop-device.png" alt="ADB Local desktop app showing a Pixel 8 device overview with serial, Android version, battery, storage and quick actions." width="820">
+
+| Connect | Mirror |
+| --- | --- |
+| <img src="site/assets/screenshots/desktop-connect.png" alt="Connect view with pairing tabs, mDNS services, manual connect and troubleshooting." width="400"> | <img src="site/assets/screenshots/desktop-mirror.png" alt="Mirror view with scrcpy option groups and a live command preview." width="400"> |
+| **Shell** | **Logcat** |
+| <img src="site/assets/screenshots/desktop-shell.png" alt="Shell view with an interactive terminal tab and one-shot command tab." width="400"> | <img src="site/assets/screenshots/desktop-logcat.png" alt="Logcat view with streamed entries and level, tag and text filters." width="400"> |
+| **Fastboot** | **Dark theme** |
+| <img src="site/assets/screenshots/desktop-fastboot.png" alt="Fastboot view with bootloader variables, slots and destructive actions." width="400"> | <img src="site/assets/screenshots/desktop-logcat-dark.png" alt="Logcat view in the dark Ink theme." width="400"> |
+
 ## Requirements
 
 - Linux x86_64 desktop
