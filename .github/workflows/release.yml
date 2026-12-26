@@ -8,9 +8,13 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
 jobs:
-  release:
-    name: Build and publish AppImage
+  desktop:
+    name: Build AppImage
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -48,18 +52,19 @@ jobs:
           sha256sum ADB-Local-*-x86_64.AppImage > SHA256SUMS
           cat SHA256SUMS
 
-      - name: Publish GitHub release
-        uses: softprops/action-gh-release@v2
+      - name: Upload AppImage artifact
+        uses: actions/upload-artifact@v4
         with:
-          files: |
+          name: desktop-dist
+          path: |
             dist/ADB-Local-*-x86_64.AppImage
             dist/SHA256SUMS
             dist/latest-linux.yml
-          generate_release_notes: true
-          fail_on_unmatched_files: true
+          if-no-files-found: error
+          retention-days: 7
 
   android:
-    name: Build and publish Android APK
+    name: Build Android APK
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -69,7 +74,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
-          cache: pnpm
 
       - name: Set up JDK
         uses: actions/setup-java@v4
@@ -107,12 +111,12 @@ jobs:
             echo "$ADBLOCAL_KEYSTORE_BASE64" | base64 -d > "$ADBLOCAL_KEYSTORE_FILE"
           fi
           if [ -f "$ADBLOCAL_KEYSTORE_FILE" ]; then
-            ./gradlew :app:assembleRelease --console=plain
+            ./gradlew :app:testDebugUnitTest :app:assembleRelease --console=plain
             APK=app/build/outputs/apk/release/app-release.apk
             NAME="ADB-Local-${GITHUB_REF_NAME#v}-arm64-v8a.apk"
           else
             echo "No signing keystore secret is configured; falling back to a debug-signed APK."
-            ./gradlew :app:assembleDebug --console=plain
+            ./gradlew :app:testDebugUnitTest :app:assembleDebug --console=plain
             APK=app/build/outputs/apk/debug/app-debug.apk
             NAME="ADB-Local-${GITHUB_REF_NAME#v}-arm64-v8a-debug.apk"
           fi
@@ -126,11 +130,44 @@ jobs:
           sha256sum "$APK_NAME" > SHA256SUMS-android
           cat SHA256SUMS-android
 
-      - name: Publish Android assets to GitHub release
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-dist
+          path: |
+            android-dist/*.apk
+            android-dist/SHA256SUMS-android
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish GitHub release
+    needs: [desktop, android]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download AppImage artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: desktop-dist
+          path: release-assets/desktop
+
+      - name: Download Android artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: android-dist
+          path: release-assets/android
+
+      - name: List release files
+        run: find release-assets -maxdepth 3 -type f -print
+
+      - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            android-dist/*.apk
-            android-dist/SHA256SUMS-android
+            release-assets/desktop/ADB-Local-*-x86_64.AppImage
+            release-assets/desktop/SHA256SUMS
+            release-assets/desktop/latest-linux.yml
+            release-assets/android/*.apk
+            release-assets/android/SHA256SUMS-android
           generate_release_notes: true
           fail_on_unmatched_files: true
