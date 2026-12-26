@@ -139,7 +139,10 @@ async function download(url, target) {
 }
 
 async function fetchVerified(source, workDir) {
-  const file = join(workDir, `${source.name}-${source.version.replace(/[^0-9A-Za-z.]/g, '_')}.archive`)
+  const file = join(
+    workDir,
+    `${source.name}-${source.version.replace(/[^0-9A-Za-z.]/g, '_')}.archive`,
+  )
   await download(source.url, file)
   const actual = sha256File(file)
   if (actual !== source.sha256) {
@@ -211,14 +214,18 @@ function checkAlignment(path) {
   }
   const ok = alignments.every((value) => Number.parseInt(value, 16) >= 0x4000)
   if (!ok) {
-    throw new Error(`${basename(path)} is not aligned for 16 KB page-size devices (${alignments.join(', ')})`)
+    throw new Error(
+      `${basename(path)} is not aligned for 16 KB page-size devices (${alignments.join(', ')})`,
+    )
   }
 }
 
 function patchelf(args) {
   const result = spawnSync('patchelf', ['--page-size', '16384', ...args], { encoding: 'utf8' })
   if (result.status !== 0) {
-    throw new Error(`patchelf ${args.join(' ')} failed: ${result.error?.message ?? result.stderr ?? ''}`)
+    throw new Error(
+      `patchelf ${args.join(' ')} failed: ${result.error?.message ?? result.stderr ?? ''}`,
+    )
   }
 }
 
@@ -242,7 +249,7 @@ function prepareNativeLibraries(dir) {
     // Android does not honour LD_LIBRARY_PATH for app processes, so each ELF
     // resolves its neighbours through $ORIGIN instead of Termux's prefix.
     patchelf(['--set-rpath', '$ORIGIN', path])
-    for (const [from, to] of RENAMED_LIBS) {
+    for (const from of RENAMED_LIBS.keys()) {
       if ((elfNeeded(path) ?? []).includes(from)) {
         throw new Error(`Failed to rewrite ${from} in ${entry}`)
       }
