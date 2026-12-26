@@ -102,6 +102,9 @@ test('finds mDNS services, connects manually and toggles TCP/IP', async () => {
   await expect(page.locator('main')).toContainText('adb-R58M12ABCDE-AbCdEf')
   await expect(page.locator('main')).toContainText('adb-R58M12ABCDE-PairXy')
   await expect(page.locator('main')).toContainText('LIBADBMDNS')
+  await expect(page.locator('main')).toContainText('Troubleshooting')
+  await expect(page.locator('main')).toContainText('running on port 5038')
+  await expect(page.locator('main')).toContainText('adb cannot unpair a phone')
 
   await page.getByLabel('IP address').fill('192.168.1.50')
   await page.getByRole('button', { name: 'Connect', exact: true }).first().click()
@@ -154,11 +157,26 @@ test('opens an interactive shell, runs one-shot commands and manages snippets', 
   await page.keyboard.press('Enter')
   await expect(terminal.locator('.xterm-rows')).toContainText('hello-from-shell')
 
+  await page.getByRole('button', { name: 'New terminal tab' }).click()
+  await expect(page.getByRole('tab', { name: 'Shell 2' })).toHaveAttribute('aria-selected', 'true')
+  await page.getByRole('button', { name: 'Close terminal 2' }).click()
+  await expect(page.getByRole('tab', { name: 'Shell 2' })).toHaveCount(0)
+
   await page.getByRole('tab', { name: 'One-shot and snippets' }).click()
   await page.locator('#oneshot-command').fill('wm size')
   await page.getByRole('button', { name: 'Run command' }).click()
   await expect(page.locator('main')).toContainText('exit 0')
   await expect(page.locator('main')).toContainText('Physical size: 1080x2400')
+
+  await page.locator('#oneshot-command').fill('sleep 20')
+  await page.getByRole('button', { name: 'Run command' }).click()
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.locator('main')).toContainText('cancelled')
+
+  const modelSnippet = page.locator('main li', { hasText: 'Device model' })
+  await modelSnippet.getByRole('button', { name: 'Run' }).click()
+  await expect(page.locator('main')).toContainText('exit 0')
+  await expect(page.locator('main')).toContainText('getprop ro.product.model')
 
   await page.locator('#snippet-name').fill('E2E snippet')
   await page.locator('#snippet-command').fill('echo snippet-ran')
@@ -186,6 +204,22 @@ test('builds scrcpy commands, uses list actions, saves a profile and stops a ses
   await expect(apps).toHaveCount(1)
   await apps.getByRole('button', { name: 'Use' }).click()
   await expect(preview).toContainText('--start-app=com.example.notes')
+
+  await page.getByRole('button', { name: 'List cameras' }).click()
+  const camera = page.locator('main li', { hasText: '0' }).first()
+  await camera.getByRole('button', { name: 'Use' }).click()
+  await expect(preview).toContainText('--camera-id=0')
+  await expect(preview).toContainText('--video-source=camera')
+
+  await page.getByRole('button', { name: 'List camera sizes' }).click()
+  const cameraSize = page.locator('main li', { hasText: '4080x3072' })
+  await cameraSize.getByRole('button', { name: 'Use' }).click()
+  await expect(preview).toContainText('--camera-size=4080x3072')
+
+  await page.getByRole('button', { name: 'List encoders' }).click()
+  const encoder = page.locator('main li', { hasText: 'c2.qti.avc.encoder' })
+  await encoder.getByRole('button', { name: 'Use' }).click()
+  await expect(preview).toContainText('--video-encoder=c2.qti.avc.encoder')
 
   await page.locator('#profile-name').fill('Smoke profile')
   await page.getByRole('button', { name: 'Save profile' }).click()
@@ -250,6 +284,23 @@ test('manages fastboot variables and flashes with typed-serial confirmation', as
   await footerContains('Flashed boot.')
   await expect(main).toContainText("Writing 'boot' OKAY")
   await expect(main).toContainText(`fastboot -s ${SERIAL} flash boot`)
+
+  await page.getByRole('button', { name: 'Set slot a active' }).click()
+  const slotDialog = page.getByRole('dialog')
+  const slotConfirm = slotDialog.getByRole('button', { name: 'Set slot a active' })
+  await expect(slotConfirm).toBeDisabled()
+  await slotDialog.locator('input').fill(SERIAL)
+  await slotConfirm.click()
+  await footerContains('Active slot set to a.')
+
+  await page.getByRole('button', { name: 'Choose boot image' }).click()
+  await page.getByRole('button', { name: 'Boot image once' }).click()
+  const bootDialog = page.getByRole('dialog')
+  const bootConfirm = bootDialog.getByRole('button', { name: 'Boot image once' })
+  await expect(bootConfirm).toBeDisabled()
+  await bootDialog.locator('input').fill(SERIAL)
+  await bootConfirm.click()
+  await footerContains('Boot image sent.')
 })
 
 test('saves settings, takes a screenshot, moves the adb port and restarts the server', async () => {
@@ -271,6 +322,22 @@ test('saves settings, takes a screenshot, moves the adb port and restarts the se
   await page.locator('#download-dir').fill(captures)
   await page.getByRole('button', { name: 'Save folder' }).click()
   await footerContains('Download folder saved.')
+
+  await page.locator('#download-dir').fill('/dev/null/not-a-folder')
+  await page.getByRole('button', { name: 'Save folder' }).click()
+  await footerContains('The download folder cannot be created or written.')
+  await page.locator('#download-dir').fill(captures)
+  await page.getByRole('button', { name: 'Save folder' }).click()
+  await footerContains('Download folder saved.')
+
+  await page.getByRole('button', { name: 'Run diagnostics' }).click()
+  const diagnostics = page.locator('ul[aria-label="Diagnostics results"]')
+  await expect(diagnostics).toContainText('All 4 tools are ready')
+  await expect(diagnostics).toContainText('Running on private port 5038')
+  await expect(diagnostics).toContainText('mdns daemon version')
+  await expect(diagnostics).toContainText('USB udev rules')
+  await expect(diagnostics).toContainText('Download folder')
+  await expect(diagnostics).toContainText(captures)
 
   await page.locator(`aside button:has-text("${ADB_SERIAL}")`).click()
   await expect(page.locator('main h1')).toHaveText('Pixel 8')
