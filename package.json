@@ -26,8 +26,8 @@
     "format": "biome format --write .",
     "fetch:binaries": "node scripts/fetch-binaries.mjs",
     "fetch:android": "node scripts/fetch-android-binaries.mjs",
-    "dist": "pnpm build && electron-builder --linux AppImage",
-    "dist:dir": "pnpm build && electron-builder --linux dir"
+    "dist": "pnpm build && electron-builder --linux AppImage --publish never",
+    "dist:dir": "pnpm build && electron-builder --linux dir --publish never"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "5.3.1",
