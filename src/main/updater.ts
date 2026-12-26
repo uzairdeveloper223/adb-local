@@ -1,25 +1,7 @@
 import { GITHUB_REPO } from '@shared/constants'
 import { err, ok, type Result, type UpdateStatus } from '@shared/types'
+import { compareVersions } from '@shared/version'
 import { app, net } from 'electron'
-
-function parseVersion(version: string): number[] {
-  return version
-    .replace(/^v/i, '')
-    .split(/[.+-]/)
-    .map((part) => Number.parseInt(part, 10))
-    .map((part) => (Number.isFinite(part) ? part : 0))
-}
-
-export function compareVersions(a: string, b: string): number {
-  const left = parseVersion(a)
-  const right = parseVersion(b)
-  const length = Math.max(left.length, right.length)
-  for (let i = 0; i < length; i += 1) {
-    const diff = (left[i] ?? 0) - (right[i] ?? 0)
-    if (diff !== 0) return diff
-  }
-  return 0
-}
 
 interface ReleaseInfo {
   tag_name?: string
