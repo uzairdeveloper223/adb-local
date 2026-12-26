@@ -8,10 +8,47 @@ export interface RunOptions {
   cwd?: string
   input?: string
   maxChars?: number
+  signal?: AbortSignal
 }
 
 const DEFAULT_TIMEOUT_MS = 20_000
 const DEFAULT_MAX_CHARS = 4 * 1024 * 1024
+const DETACHED = process.platform !== 'win32'
+const activeChildren = new Set<ChildProcess>()
+
+/** Signal the child and its whole process group so wrapper scripts do not leave orphans. */
+function signalChild(child: ChildProcess, signal: NodeJS.Signals): void {
+  if (child.pid && DETACHED) {
+    try {
+      process.kill(-child.pid, signal)
+      return
+    } catch {
+      // Fall through to signalling the direct child.
+    }
+  }
+  try {
+    child.kill(signal)
+  } catch {
+    // Already gone.
+  }
+}
+
+/** Kill every child process still running (used when the app quits). */
+export function killAllCommands(): void {
+  for (const child of activeChildren) signalChild(child, 'SIGKILL')
+}
+
+function cancelledResult(startedAt: number): CommandResult {
+  return {
+    ok: false,
+    code: null,
+    stdout: '',
+    stderr: '',
+    durationMs: Date.now() - startedAt,
+    cancelled: true,
+    error: 'Command cancelled.',
+  }
+}
 
 /** Run a binary with an argument array (never a shell). Resolves with the captured result. */
 export function runCommand(
@@ -22,6 +59,10 @@ export function runCommand(
   return new Promise((resolvePromise) => {
     const startedAt = Date.now()
     const maxChars = options.maxChars ?? DEFAULT_MAX_CHARS
+    if (options.signal?.aborted) {
+      resolvePromise(cancelledResult(startedAt))
+      return
+    }
     if (!existsSync(bin)) {
       resolvePromise({
         ok: false,
@@ -38,6 +79,7 @@ export function runCommand(
     try {
       child = spawn(bin, args, {
         shell: false,
+        detached: DETACHED,
         env: options.env ?? process.env,
         ...(options.cwd ? { cwd: options.cwd } : {}),
         stdio: ['pipe', 'pipe', 'pipe'],
@@ -53,17 +95,30 @@ export function runCommand(
       })
       return
     }
+    activeChildren.add(child)
 
     let stdout = ''
     let stderr = ''
     let timedOut = false
+    let cancelled = false
     let spawnError: string | undefined
     const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
 
     const timer = setTimeout(() => {
       timedOut = true
-      child.kill('SIGKILL')
+      signalChild(child, 'SIGKILL')
     }, timeoutMs)
+
+    const onAbort = () => {
+      if (cancelled) return
+      cancelled = true
+      signalChild(child, 'SIGTERM')
+      const killTimer = setTimeout(() => {
+        if (activeChildren.has(child)) signalChild(child, 'SIGKILL')
+      }, 1000)
+      killTimer.unref()
+    }
+    options.signal?.addEventListener('abort', onAbort, { once: true })
 
     child.stdout?.on('data', (chunk: Buffer) => {
       if (stdout.length < maxChars) stdout += chunk.toString('utf8')
@@ -78,15 +133,22 @@ export function runCommand(
 
     child.on('close', (code) => {
       clearTimeout(timer)
+      options.signal?.removeEventListener('abort', onAbort)
+      activeChildren.delete(child)
       const result: CommandResult = {
-        ok: !spawnError && !timedOut && code === 0,
+        ok: !spawnError && !timedOut && !cancelled && code === 0,
         code,
         stdout,
         stderr,
         durationMs: Date.now() - startedAt,
       }
       if (timedOut) result.timedOut = true
-      if (spawnError) result.error = spawnError
+      if (cancelled) {
+        result.cancelled = true
+        result.error = 'Command cancelled.'
+      } else if (spawnError) {
+        result.error = spawnError
+      }
       resolvePromise(result)
     })
 
@@ -130,6 +192,7 @@ export function runCapture(
     try {
       child = spawn(bin, args, {
         shell: false,
+        detached: DETACHED,
         env: options.env ?? process.env,
         ...(options.cwd ? { cwd: options.cwd } : {}),
         stdio: ['ignore', 'pipe', 'pipe'],
@@ -145,6 +208,7 @@ export function runCapture(
       })
       return
     }
+    activeChildren.add(child)
 
     const chunks: Buffer[] = []
     let stderr = ''
@@ -152,7 +216,7 @@ export function runCapture(
     let spawnError: string | undefined
     const timer = setTimeout(() => {
       timedOut = true
-      child.kill('SIGKILL')
+      signalChild(child, 'SIGKILL')
     }, options.timeoutMs ?? 20_000)
 
     child.stdout?.on('data', (chunk: Buffer) => chunks.push(chunk))
@@ -164,6 +228,7 @@ export function runCapture(
     })
     child.on('close', (code) => {
       clearTimeout(timer)
+      activeChildren.delete(child)
       const result: CaptureResult = {
         ok: !spawnError && !timedOut && code === 0,
         code,

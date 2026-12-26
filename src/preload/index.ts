@@ -4,6 +4,7 @@ import type {
   AppSettings,
   CommandResult,
   DeviceProps,
+  DiagnosticsReport,
   FastbootInfo,
   FastbootOutcome,
   LogcatEntry,
@@ -71,7 +72,9 @@ const bridge: AdbLocalBridge = {
   terminalWrite: (id, data) => invoke<null>(IPC.terminalWrite, { id, data }),
   terminalResize: (id, cols, rows) => invoke<null>(IPC.terminalResize, { id, cols, rows }),
   terminalClose: (id) => invoke<null>(IPC.terminalClose, { id }),
-  shellRun: (serial, command) => invoke<CommandResult>(IPC.shellRun, { serial, command }),
+  shellRun: (serial, command, runId) =>
+    invoke<CommandResult>(IPC.shellRun, { serial, command, runId }),
+  shellRunCancel: (runId) => invoke<null>(IPC.shellRunCancel, { runId }),
 
   logcatStart: (serial) => invoke<null>(IPC.logcatStart, { serial }),
   logcatStop: () => invoke<null>(IPC.logcatStop),
@@ -80,12 +83,12 @@ const bridge: AdbLocalBridge = {
   fastbootInfo: (serial) => invoke<FastbootInfo>(IPC.fastbootInfo, { serial }),
   fastbootReboot: (serial, target) =>
     invoke<FastbootOutcome>(IPC.fastbootReboot, { serial, target }),
-  fastbootSetActive: (serial, slot) =>
-    invoke<FastbootOutcome>(IPC.fastbootSetActive, { serial, slot }),
+  fastbootSetActive: (serial, slot, confirmSerial) =>
+    invoke<FastbootOutcome>(IPC.fastbootSetActive, { serial, slot, confirmSerial }),
   fastbootPickImage: () => invoke<ImageFileInfo | null>(IPC.fastbootPickImage),
   fastbootFlash: (input) => invoke<FastbootOutcome>(IPC.fastbootFlash, input),
-  fastbootBoot: (serial, imagePath, sha256) =>
-    invoke<FastbootOutcome>(IPC.fastbootBoot, { serial, imagePath, sha256 }),
+  fastbootBoot: (serial, imagePath, sha256, confirmSerial) =>
+    invoke<FastbootOutcome>(IPC.fastbootBoot, { serial, imagePath, sha256, confirmSerial }),
   fastbootWipe: (serial, confirmSerial) =>
     invoke<FastbootOutcome>(IPC.fastbootWipe, { serial, confirmSerial }),
   fastbootUnlock: (serial, confirmSerial) =>
@@ -93,6 +96,7 @@ const bridge: AdbLocalBridge = {
   fastbootLock: (serial, confirmSerial) =>
     invoke<FastbootOutcome>(IPC.fastbootLock, { serial, confirmSerial }),
 
+  diagnosticsRun: () => invoke<DiagnosticsReport>(IPC.diagnosticsRun),
   checkUpdate: () => invoke<UpdateStatus>(IPC.updateCheck),
 
   onSnapshot: (cb) => subscribe<Snapshot>(IPC.snapshotChanged, cb),

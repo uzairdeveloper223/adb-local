@@ -71,8 +71,15 @@ describe('destructive action confirmation', () => {
     expect(confirmationMatches('', 'R58M12ABCDE')).toBe(false)
   })
 
-  it('marks flash, wipe, unlock and lock as typed-confirmation actions', () => {
-    for (const action of ['fastboot:flash', 'fastboot:wipe', 'fastboot:unlock', 'fastboot:lock']) {
+  it('marks flash, wipe, unlock, lock, boot and set-active as typed-confirmation actions', () => {
+    for (const action of [
+      'fastboot:flash',
+      'fastboot:wipe',
+      'fastboot:unlock',
+      'fastboot:lock',
+      'fastboot:boot',
+      'fastboot:set-active',
+    ]) {
       expect(describeDestructiveAction(action).requiresTypedSerial).toBe(true)
     }
     expect(describeDestructiveAction('fastboot:reboot').requiresTypedSerial).toBe(false)

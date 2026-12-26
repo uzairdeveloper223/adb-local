@@ -3,6 +3,7 @@ import type {
   AppSettings,
   CommandResult,
   DeviceProps,
+  DiagnosticsReport,
   FastbootAction,
   FastbootInfo,
   FastbootOutcome,
@@ -109,7 +110,12 @@ export const terminalResizeSchema = z.object({
 })
 export const terminalIdSchema = z.object({ id: z.string().min(1) })
 
-export const shellRunSchema = z.object({ serial, command: z.string().min(1).max(8192) })
+export const shellRunSchema = z.object({
+  serial,
+  command: z.string().min(1).max(8192),
+  runId: z.string().min(1).max(64),
+})
+export const shellRunCancelSchema = z.object({ runId: z.string().min(1).max(64) })
 
 export const logcatExportSchema = z.object({ text: z.string().max(50_000_000) })
 
@@ -118,7 +124,11 @@ export const fastbootRebootSchema = z.object({
   target: z.enum(['system', 'bootloader', 'recovery']),
 })
 
-export const fastbootSetActiveSchema = z.object({ serial, slot: z.enum(['a', 'b']) })
+export const fastbootSetActiveSchema = z.object({
+  serial,
+  slot: z.enum(['a', 'b']),
+  confirmSerial: z.string().max(255),
+})
 
 export const fastbootFlashSchema = z.object({
   serial,
@@ -133,6 +143,7 @@ export const fastbootBootSchema = z.object({
   serial,
   imagePath: absolutePath,
   sha256: hexSha256,
+  confirmSerial: z.string().max(255),
 })
 
 export const fastbootTypedSchema = z.object({
@@ -204,7 +215,8 @@ export interface AdbLocalBridge {
   terminalWrite(id: string, data: string): Promise<Result<null>>
   terminalResize(id: string, cols: number, rows: number): Promise<Result<null>>
   terminalClose(id: string): Promise<Result<null>>
-  shellRun(serial: string, command: string): Promise<Result<CommandResult>>
+  shellRun(serial: string, command: string, runId: string): Promise<Result<CommandResult>>
+  shellRunCancel(runId: string): Promise<Result<null>>
 
   logcatStart(serial: string): Promise<Result<null>>
   logcatStop(): Promise<Result<null>>
@@ -215,7 +227,11 @@ export interface AdbLocalBridge {
     serial: string,
     target: 'system' | 'bootloader' | 'recovery',
   ): Promise<Result<FastbootOutcome>>
-  fastbootSetActive(serial: string, slot: 'a' | 'b'): Promise<Result<FastbootOutcome>>
+  fastbootSetActive(
+    serial: string,
+    slot: 'a' | 'b',
+    confirmSerial: string,
+  ): Promise<Result<FastbootOutcome>>
   fastbootPickImage(): Promise<Result<ImageFileInfo | null>>
   fastbootFlash(input: {
     serial: string
@@ -225,11 +241,17 @@ export interface AdbLocalBridge {
     confirmSerial: string
     slot?: 'a' | 'b' | 'other'
   }): Promise<Result<FastbootOutcome>>
-  fastbootBoot(serial: string, imagePath: string, sha256: string): Promise<Result<FastbootOutcome>>
+  fastbootBoot(
+    serial: string,
+    imagePath: string,
+    sha256: string,
+    confirmSerial: string,
+  ): Promise<Result<FastbootOutcome>>
   fastbootWipe(serial: string, confirmSerial: string): Promise<Result<FastbootOutcome>>
   fastbootUnlock(serial: string, confirmSerial: string): Promise<Result<FastbootOutcome>>
   fastbootLock(serial: string, confirmSerial: string): Promise<Result<FastbootOutcome>>
 
+  diagnosticsRun(): Promise<Result<DiagnosticsReport>>
   checkUpdate(): Promise<Result<UpdateStatus>>
 
   onSnapshot(cb: (snapshot: Snapshot) => void): () => void

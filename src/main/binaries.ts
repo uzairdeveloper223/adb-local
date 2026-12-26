@@ -1,5 +1,5 @@
 import { accessSync, constants, existsSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import type { BinaryStatus, RuntimeStatus } from '@shared/types'
 import { app } from 'electron'
 import { runCommand } from './process'
@@ -14,6 +14,21 @@ export interface BinaryPaths {
 }
 
 let cached: BinaryPaths | null = null
+
+/**
+ * Repository root in development. When Electron is launched with a bare main
+ * script path, app.getAppPath() can point at out/main instead of the package.
+ */
+function devAppRoot(): string {
+  let dir = app.getAppPath()
+  for (let depth = 0; depth < 4; depth += 1) {
+    if (existsSync(join(dir, 'package.json')) && existsSync(join(dir, 'resources'))) return dir
+    const parent = dirname(dir)
+    if (parent === dir) break
+    dir = parent
+  }
+  return process.cwd()
+}
 
 /**
  * Resolve bundled tool paths.
@@ -32,7 +47,7 @@ export function getBinaryPaths(): BinaryPaths {
     dir = join(process.resourcesPath, 'bin')
     source = 'packaged'
   } else {
-    dir = join(app.getAppPath(), 'resources', 'bin')
+    dir = join(devAppRoot(), 'resources', 'bin')
     source = 'dev'
   }
   cached = {
@@ -48,6 +63,12 @@ export function getBinaryPaths(): BinaryPaths {
 
 export function resetBinaryPathsCache(): void {
   cached = null
+}
+
+/** Path to the udev rules file that ships with the app. */
+export function getUdevRulesPath(): string {
+  if (app.isPackaged) return join(process.resourcesPath, 'udev', '51-android.rules')
+  return join(devAppRoot(), 'resources', 'udev', '51-android.rules')
 }
 
 export function isExecutable(path: string): boolean {
@@ -132,6 +153,7 @@ export async function getRuntimeStatus(
     binDir: paths.dir,
     binSource: paths.source,
     adbPort,
+    udevRulesPath: getUdevRulesPath(),
   }
   if (mdnsBackend) runtime.mdnsBackend = mdnsBackend
   return runtime

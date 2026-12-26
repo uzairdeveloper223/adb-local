@@ -14,6 +14,23 @@ export type AppErrorCode =
   | 'UNSUPPORTED'
   | 'INTERNAL'
 
+export type DiagnosticsStatus = 'ok' | 'warn' | 'fail'
+
+export interface DiagnosticsCheck {
+  id: string
+  label: string
+  status: DiagnosticsStatus
+  summary: string
+  detail?: string
+}
+
+export interface DiagnosticsReport {
+  generatedAt: string
+  version: string
+  platform: string
+  checks: DiagnosticsCheck[]
+}
+
 export interface AppError {
   code: AppErrorCode
   message: string
@@ -37,6 +54,7 @@ export interface CommandResult {
   stderr: string
   durationMs: number
   timedOut?: boolean
+  cancelled?: boolean
   error?: string
 }
 
@@ -55,6 +73,7 @@ export interface RuntimeStatus {
   binSource: 'env' | 'packaged' | 'dev'
   adbPort: number
   mdnsBackend?: string
+  udevRulesPath?: string
 }
 
 export interface Snapshot {

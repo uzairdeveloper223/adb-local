@@ -7,6 +7,7 @@ import { killServer, startServer } from './adb'
 import { registerIpc } from './ipc'
 import { LogcatService } from './logcat'
 import { PairingService } from './pairing'
+import { killAllCommands } from './process'
 import { ScrcpyService } from './scrcpy'
 import { SettingsStore } from './settings'
 import { SnapshotService } from './snapshot'
@@ -162,6 +163,7 @@ if (!app.requestSingleInstanceLock()) {
       scrcpy.stopAll()
       terminal.closeAll()
       logcat.dispose()
+      killAllCommands()
       await killServer(port())
     }
 

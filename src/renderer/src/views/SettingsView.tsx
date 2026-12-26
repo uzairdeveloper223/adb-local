@@ -1,5 +1,6 @@
 import { APP_VERSION, GITHUB_REPO, PRODUCT_NAME } from '@shared/constants'
-import type { AppSettings, UpdateStatus } from '@shared/types'
+import { formatDiagnosticsReport } from '@shared/diagnostics'
+import type { AppSettings, DiagnosticsReport, UpdateStatus } from '@shared/types'
 import { useEffect, useState } from 'react'
 import { IconCheck, IconExternal, IconRefresh } from '../components/Icons'
 import { PageHeader } from '../components/Page'
@@ -32,6 +33,8 @@ export function SettingsView() {
   const [busy, setBusy] = useState<string | null>(null)
   const [update, setUpdate] = useState<UpdateStatus | null>(null)
   const [updateError, setUpdateError] = useState<string | null>(null)
+  const [diagnostics, setDiagnostics] = useState<DiagnosticsReport | null>(null)
+  const [diagnosticsError, setDiagnosticsError] = useState<string | null>(null)
 
   useEffect(() => {
     if (settings) {
@@ -78,6 +81,18 @@ export function SettingsView() {
     void refresh()
   }
 
+  const runDiagnostics = async () => {
+    setBusy('diagnostics')
+    setDiagnosticsError(null)
+    const result = await bridge().diagnosticsRun()
+    setBusy(null)
+    if (result.ok) setDiagnostics(result.value)
+    else
+      setDiagnosticsError(
+        `${result.error.message}${result.error.detail ? ` (${result.error.detail})` : ''}`,
+      )
+  }
+
   const checkUpdate = async () => {
     setBusy('update')
     setUpdateError(null)
@@ -90,9 +105,7 @@ export function SettingsView() {
       )
   }
 
-  const udevPath = runtime?.binDir
-    ? `${runtime.binDir.replace(/\/bin\/?$/, '')}/udev/51-android.rules`
-    : 'resources/udev/51-android.rules'
+  const udevPath = runtime?.udevRulesPath ?? 'resources/udev/51-android.rules'
   const udevCommand = `sudo cp "${udevPath}" /etc/udev/rules.d/51-adb-local.rules && sudo udevadm control --reload-rules && sudo udevadm trigger`
 
   return (
@@ -249,6 +262,74 @@ export function SettingsView() {
             </code>
             <CopyButton text={udevCommand} label="Copy command" />
           </div>
+        </Section>
+
+        <Section
+          title="Diagnostics"
+          description="Checks bundled tools, the private ADB server, mDNS, USB rules and the download folder. The report stays on this computer."
+          actions={
+            diagnostics ? (
+              <CopyButton text={formatDiagnosticsReport(diagnostics)} label="Copy report" />
+            ) : null
+          }
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              onClick={() => void runDiagnostics()}
+              disabled={busy !== null}
+              icon={<IconRefresh size={13} />}
+            >
+              {busy === 'diagnostics' ? 'Running checks...' : 'Run diagnostics'}
+            </Button>
+            {diagnostics ? (
+              <span className="font-mono text-[11px] text-muted">
+                {new Date(diagnostics.generatedAt).toLocaleString()}
+              </span>
+            ) : null}
+          </div>
+          {diagnosticsError ? (
+            <div className="mt-3">
+              <InlineNote tone="error">{diagnosticsError}</InlineNote>
+            </div>
+          ) : null}
+          {diagnostics ? (
+            <ul className="mt-4 border-t border-rule" aria-label="Diagnostics results">
+              {diagnostics.checks.map((check) => (
+                <li key={check.id} className="border-b border-rule py-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusPill
+                      tone={
+                        check.status === 'ok'
+                          ? 'solid'
+                          : check.status === 'warn'
+                            ? 'outline'
+                            : 'dashed'
+                      }
+                    >
+                      {check.status === 'ok'
+                        ? 'ok'
+                        : check.status === 'warn'
+                          ? 'warning'
+                          : 'failed'}
+                    </StatusPill>
+                    <span className="text-[13px] font-medium">{check.label}</span>
+                    <span className="break-all font-mono text-[12px] text-muted">
+                      {check.summary}
+                    </span>
+                  </div>
+                  {check.detail ? (
+                    <pre className="mt-2 overflow-auto whitespace-pre-wrap break-words pl-1 font-mono text-[11px] leading-4 text-muted">
+                      {check.detail}
+                    </pre>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-[12px] text-muted">
+              Run the checks to see tool, server, mDNS, udev and folder status.
+            </p>
+          )}
         </Section>
 
         <Section

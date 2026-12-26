@@ -61,6 +61,7 @@ export class PairingService {
   }
   private readonly listeners = new Set<ProgressListener>()
   private runId = 0
+  private runController: AbortController | null = null
   private qrChild: ChildProcess | null = null
 
   constructor(
@@ -92,6 +93,8 @@ export class PairingService {
 
   cancel(): void {
     this.runId += 1
+    this.runController?.abort()
+    this.runController = null
     this.emit({
       active: false,
       phase: 'idle',
@@ -116,6 +119,9 @@ export class PairingService {
   }
 
   async pair(input: PairInput): Promise<PairResult> {
+    this.runController?.abort()
+    const controller = new AbortController()
+    this.runController = controller
     this.runId += 1
     const id = this.runId
     this.emit({
@@ -138,7 +144,7 @@ export class PairingService {
       while (Date.now() < deadline) {
         if (this.cancelled(id))
           return { paired: false, connected: false, message: 'Pairing cancelled.' }
-        const services = await mdnsServices(this.port())
+        const services = await mdnsServices(this.port(), controller.signal)
         if (this.cancelled(id))
           return { paired: false, connected: false, message: 'Pairing cancelled.' }
         pairingService = services.find(
@@ -170,7 +176,7 @@ export class PairingService {
     // Step 2: pair.
     this.emit({ phase: 'pairing', message: `Pairing with ${address}...` })
     this.setStep('pair', 'active', address)
-    const pairResult = await adbPair(this.port(), address, input.code)
+    const pairResult = await adbPair(this.port(), address, input.code, controller.signal)
     if (this.cancelled(id))
       return { paired: false, connected: false, message: 'Pairing cancelled.' }
     if (!pairResult.ok) {
@@ -195,7 +201,7 @@ export class PairingService {
     while (Date.now() < deadline) {
       if (this.cancelled(id))
         return { paired: false, connected: false, message: 'Pairing cancelled.' }
-      const services = await mdnsServices(this.port())
+      const services = await mdnsServices(this.port(), controller.signal)
       if (this.cancelled(id))
         return { paired: false, connected: false, message: 'Pairing cancelled.' }
       const connectServices = services.filter((service) => service.kind === 'connect')
@@ -205,12 +211,17 @@ export class PairingService {
         (connectServices.length === 1 ? connectServices[0] : undefined)
 
       if (preferred) {
-        const connectResult = await adbConnect(this.port(), preferred.host, preferred.port)
+        const connectResult = await adbConnect(
+          this.port(),
+          preferred.host,
+          preferred.port,
+          controller.signal,
+        )
         if (this.cancelled(id))
           return { paired: false, connected: false, message: 'Pairing cancelled.' }
         if (connectResult.ok) {
           // Confirm that adb lists the device; auto-connect may already have done it.
-          const devices = await listAdbDevices(this.port())
+          const devices = await listAdbDevices(this.port(), controller.signal)
           if (this.cancelled(id))
             return { paired: false, connected: false, message: 'Pairing cancelled.' }
           const device = devices.find(

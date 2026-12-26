@@ -138,7 +138,7 @@ export function FastbootView() {
       case 'boot': {
         if (!bootFile) return
         await run(
-          () => bridge().fastbootBoot(serial, bootFile.path, bootFile.sha256),
+          () => bridge().fastbootBoot(serial, bootFile.path, bootFile.sha256, serial),
           (result) => result.message ?? 'Boot image sent.',
         )
         break
@@ -164,7 +164,7 @@ export function FastbootView() {
       case 'set-active':
         if (!pending.slot) return
         await run(
-          () => bridge().fastbootSetActive(serial, pending.slot as SlotChoice),
+          () => bridge().fastbootSetActive(serial, pending.slot as SlotChoice, serial),
           (result) => result.message ?? `Active slot set to ${pending.slot}.`,
         )
         break

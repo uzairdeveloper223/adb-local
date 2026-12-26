@@ -17,6 +17,7 @@ import {
   scrcpyListSchema,
   scrcpyStopSchema,
   settingsPatchSchema,
+  shellRunCancelSchema,
   shellRunSchema,
   tcpipSchema,
   terminalIdSchema,
@@ -28,6 +29,7 @@ import { err, ok, type Result } from '@shared/types'
 import { BrowserWindow, dialog, ipcMain } from 'electron'
 import { z } from 'zod'
 import * as adb from './adb'
+import { runDiagnostics } from './diagnostics'
 import {
   fastbootBoot,
   fastbootFlash,
@@ -42,7 +44,7 @@ import type { LogcatService } from './logcat'
 import type { PairingService } from './pairing'
 import { failureText } from './process'
 import type { ScrcpyService } from './scrcpy'
-import type { SettingsStore } from './settings'
+import { ensureWritableDirectory, type SettingsStore } from './settings'
 import type { SnapshotService } from './snapshot'
 import type { TerminalService } from './terminal'
 import { checkForUpdate } from './updater'
@@ -110,6 +112,17 @@ export function registerIpc(deps: IpcDeps): () => void {
 
   handle(IPC.settingsGet, nothing, () => ok(deps.settings.get()))
   handle(IPC.settingsUpdate, settingsPatchSchema, async (patch) => {
+    if (patch.downloadDir !== undefined) {
+      try {
+        ensureWritableDirectory(patch.downloadDir)
+      } catch (error) {
+        return err(
+          'INVALID_INPUT',
+          'The download folder cannot be created or written.',
+          error instanceof Error ? error.message : String(error),
+        )
+      }
+    }
     const previousPort = port()
     const updated = deps.settings.update(patch)
     if (updated.adbPort !== previousPort) {
@@ -269,9 +282,31 @@ export function registerIpc(deps: IpcDeps): () => void {
     deps.terminal.resize(id, cols, rows),
   )
   handle(IPC.terminalClose, terminalIdSchema, ({ id }) => deps.terminal.close(id))
-  handle(IPC.shellRun, shellRunSchema, async ({ serial, command }) =>
-    ok(await adb.adbExec(['-s', serial, 'shell', command], port(), { timeoutMs: 30_000 })),
-  )
+
+  const shellRuns = new Map<string, AbortController>()
+  handle(IPC.shellRun, shellRunSchema, async ({ serial, command, runId }) => {
+    shellRuns.get(runId)?.abort()
+    const controller = new AbortController()
+    shellRuns.set(runId, controller)
+    try {
+      return ok(
+        await adb.adbExec(['-s', serial, 'shell', command], port(), {
+          timeoutMs: 30_000,
+          signal: controller.signal,
+        }),
+      )
+    } finally {
+      if (shellRuns.get(runId) === controller) shellRuns.delete(runId)
+    }
+  })
+  handle(IPC.shellRunCancel, shellRunCancelSchema, ({ runId }) => {
+    shellRuns.get(runId)?.abort()
+    return ok(null)
+  })
+  cleanups.push(() => {
+    for (const controller of shellRuns.values()) controller.abort()
+    shellRuns.clear()
+  })
 
   /* ------------------------------------------------------------ logcat */
 
@@ -312,8 +347,8 @@ export function registerIpc(deps: IpcDeps): () => void {
     return result
   })
 
-  handle(IPC.fastbootSetActive, fastbootSetActiveSchema, ({ serial, slot }) =>
-    fastbootSetActive(serial, slot),
+  handle(IPC.fastbootSetActive, fastbootSetActiveSchema, ({ serial, slot, confirmSerial }) =>
+    fastbootSetActive(serial, slot, confirmSerial),
   )
 
   handle(IPC.fastbootPickImage, nothing, async () => {
@@ -345,11 +380,15 @@ export function registerIpc(deps: IpcDeps): () => void {
     return result
   })
 
-  handle(IPC.fastbootBoot, fastbootBootSchema, async ({ serial, imagePath, sha256 }) => {
-    const result = await fastbootBoot(serial, imagePath, sha256)
-    void deps.snapshot.refresh(true)
-    return result
-  })
+  handle(
+    IPC.fastbootBoot,
+    fastbootBootSchema,
+    async ({ serial, imagePath, sha256, confirmSerial }) => {
+      const result = await fastbootBoot(serial, imagePath, sha256, confirmSerial)
+      void deps.snapshot.refresh(true)
+      return result
+    },
+  )
 
   handle(IPC.fastbootWipe, fastbootTypedSchema, async ({ serial, confirmSerial }) => {
     const result = await fastbootWipe(serial, confirmSerial)
@@ -368,6 +407,12 @@ export function registerIpc(deps: IpcDeps): () => void {
     void deps.snapshot.refresh(true)
     return result
   })
+
+  /* --------------------------------------------------------- diagnostics */
+
+  handle(IPC.diagnosticsRun, nothing, async () =>
+    ok(await runDiagnostics({ port: port(), settings: deps.settings })),
+  )
 
   /* ------------------------------------------------------------ update */
 

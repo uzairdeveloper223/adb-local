@@ -96,7 +96,10 @@ export async function fastbootReboot(
 export async function fastbootSetActive(
   serial: string,
   slot: 'a' | 'b',
+  confirmSerial: string,
 ): Promise<Result<FastbootOutcome>> {
+  const confirmed = requireTypedSerial('fastboot:set-active', serial, confirmSerial)
+  if (!confirmed.ok) return confirmed
   const args = ['set_active', slot]
   const exec = await execFastboot(['-s', serial, ...args], 20_000)
   if (exec.missing) return err('BINARY_MISSING', 'The bundled fastboot binary is missing.')
@@ -156,7 +159,10 @@ export async function fastbootBoot(
   serial: string,
   imagePath: string,
   sha256: string,
+  confirmSerial: string,
 ): Promise<Result<FastbootOutcome>> {
+  const confirmed = requireTypedSerial('fastboot:boot', serial, confirmSerial)
+  if (!confirmed.ok) return confirmed
   let actual: { sha256: string; size: number }
   try {
     actual = await hashFile(imagePath)

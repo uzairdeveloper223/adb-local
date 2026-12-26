@@ -2,10 +2,11 @@ import type { CommandResult, Snippet } from '@shared/types'
 import { FitAddon } from '@xterm/addon-fit'
 import { Terminal } from '@xterm/xterm'
 import { useEffect, useRef, useState } from 'react'
-import { IconPlay, IconPlus, IconRefresh, IconTrash } from '../components/Icons'
+import { IconPlay, IconPlus, IconRefresh, IconTrash, IconX } from '../components/Icons'
 import { PageHeader } from '../components/Page'
 import {
   Button,
+  cx,
   Empty,
   Field,
   InlineNote,
@@ -31,7 +32,7 @@ function xtermTheme(dark: boolean) {
   }
 }
 
-function TerminalPane({ serial }: { serial: string }) {
+function TerminalPane({ serial, visible }: { serial: string; visible: boolean }) {
   const notify = useApp((s) => s.notify)
   const containerRef = useRef<HTMLDivElement>(null)
   const terminalRef = useRef<Terminal | null>(null)
@@ -40,8 +41,9 @@ function TerminalPane({ serial }: { serial: string }) {
   const [mode, setMode] = useState<'pty' | 'pipe' | null>(null)
   const [status, setStatus] = useState<'starting' | 'open' | 'ended'>('starting')
   const [exitInfo, setExitInfo] = useState<string | null>(null)
-  const [_epoch, setEpoch] = useState(0)
+  const [epoch, setEpoch] = useState(0)
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: epoch restarts the shell session.
   useEffect(() => {
     const container = containerRef.current
     if (!container) return
@@ -144,10 +146,23 @@ function TerminalPane({ serial }: { serial: string }) {
       terminalRef.current = null
       fitRef.current = null
     }
-  }, [serial, notify])
+  }, [serial, notify, epoch])
+
+  // A pane that was hidden while another tab or the snippets tab was active
+  // needs a refit once it becomes visible again.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: status refits and focuses when the session starts.
+  useEffect(() => {
+    if (!visible) return
+    try {
+      fitRef.current?.fit()
+    } catch {
+      // Container not measurable yet.
+    }
+    terminalRef.current?.focus()
+  }, [visible, status])
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className={cx('min-h-0 flex-1 flex-col', visible ? 'flex' : 'hidden')}>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule px-6 py-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <StatusPill
@@ -201,25 +216,32 @@ function SnippetsPane({ serial }: { serial: string }) {
   const [command, setCommand] = useState('getprop ro.product.model')
   const [name, setName] = useState('')
   const [newCommand, setNewCommand] = useState('')
-  const [running, setRunning] = useState(false)
+  const [runningId, setRunningId] = useState<string | null>(null)
   const [result, setResult] = useState<(CommandResult & { command: string }) | null>(null)
 
   const snippets = settings?.snippets ?? []
+  const running = runningId !== null
 
-  const run = async () => {
-    const cmd = command.trim()
+  const run = async (commandOverride?: string) => {
+    const cmd = (commandOverride ?? command).trim()
     if (!cmd) {
       notify('error', 'Enter a command to run on the device.')
       return
     }
-    setRunning(true)
+    const runId = crypto.randomUUID()
+    setRunningId(runId)
     try {
-      const response = await bridge().shellRun(serial, cmd)
+      const response = await bridge().shellRun(serial, cmd, runId)
       if (response.ok) setResult({ ...response.value, command: cmd })
       else notify('error', response.error.message, response.error.detail)
     } finally {
-      setRunning(false)
+      setRunningId((current) => (current === runId ? null : current))
     }
+  }
+
+  const cancelRun = async () => {
+    if (!runningId) return
+    await bridge().shellRunCancel(runningId)
   }
 
   const saveSnippet = async () => {
@@ -275,6 +297,11 @@ function SnippetsPane({ serial }: { serial: string }) {
           >
             {running ? 'Running...' : 'Run command'}
           </Button>
+          {running ? (
+            <Button variant="ghost" onClick={() => void cancelRun()}>
+              Cancel
+            </Button>
+          ) : null}
         </div>
         {result ? (
           <div className="mt-4 border border-rule">
@@ -282,7 +309,11 @@ function SnippetsPane({ serial }: { serial: string }) {
               <span className="break-all font-mono text-[12px]">{result.command}</span>
               <div className="flex items-center gap-2">
                 <StatusPill tone={result.ok ? 'solid' : 'outline'}>
-                  {result.ok ? 'exit 0' : `exit ${result.code ?? 'error'}`}
+                  {result.cancelled
+                    ? 'cancelled'
+                    : result.ok
+                      ? 'exit 0'
+                      : `exit ${result.code ?? 'error'}`}
                 </StatusPill>
                 <span className="font-mono text-[11px] text-muted">{result.durationMs} ms</span>
               </div>
@@ -334,7 +365,7 @@ function SnippetsPane({ serial }: { serial: string }) {
                   variant="ghost"
                   onClick={() => {
                     setCommand(snippet.command)
-                    void run()
+                    void run(snippet.command)
                   }}
                   disabled={running}
                 >
@@ -385,6 +416,91 @@ function SnippetsPane({ serial }: { serial: string }) {
         </div>
       </Section>
     </div>
+  )
+}
+
+function TerminalTabs({ serial }: { serial: string }) {
+  const [tabs, setTabs] = useState<Array<{ id: string; number: number }>>(() => [
+    { id: crypto.randomUUID(), number: 1 },
+  ])
+  const [activeId, setActiveId] = useState<string>(() => tabs[0]?.id ?? '')
+  const nextNumber = useRef(2)
+
+  const addTab = () => {
+    const id = crypto.randomUUID()
+    const number = nextNumber.current
+    nextNumber.current += 1
+    setTabs((previous) => [...previous, { id, number }])
+    setActiveId(id)
+  }
+
+  const closeTab = (id: string) => {
+    if (tabs.length <= 1) return
+    const index = tabs.findIndex((tab) => tab.id === id)
+    const next = tabs.filter((tab) => tab.id !== id)
+    setTabs(next)
+    if (activeId === id) {
+      const fallback = next[Math.min(index, next.length - 1)]
+      if (fallback) setActiveId(fallback.id)
+    }
+  }
+
+  return (
+    <>
+      <div
+        role="tablist"
+        aria-label="Terminal tabs"
+        className="flex flex-wrap items-center gap-1.5 border-b border-rule px-6 py-2"
+      >
+        {tabs.map((tab) => {
+          const selected = tab.id === activeId
+          return (
+            <div
+              key={tab.id}
+              className={cx(
+                'flex items-center rounded-[2px] border',
+                selected ? 'border-fg bg-fg text-surface' : 'border-rule-strong text-muted',
+              )}
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => setActiveId(tab.id)}
+                className={cx(
+                  'label px-2.5 py-1.5 transition-colors',
+                  selected ? 'text-surface' : 'text-muted hover:text-fg',
+                )}
+              >
+                Shell {tab.number}
+              </button>
+              {tabs.length > 1 ? (
+                <button
+                  type="button"
+                  aria-label={`Close terminal ${tab.number}`}
+                  onClick={() => closeTab(tab.id)}
+                  className="px-1.5 py-1.5 transition-opacity hover:opacity-70"
+                >
+                  <IconX size={12} />
+                </button>
+              ) : null}
+            </div>
+          )
+        })}
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-label="New terminal tab"
+          onClick={addTab}
+          icon={<IconPlus size={13} />}
+        >
+          New tab
+        </Button>
+      </div>
+      {tabs.map((tab) => (
+        <TerminalPane key={tab.id} serial={serial} visible={tab.id === activeId} />
+      ))}
+    </>
   )
 }
 
@@ -452,7 +568,7 @@ export function ShellView() {
       />
       <div className="view-enter flex min-h-0 flex-1 flex-col">
         {tab === 'terminal' ? (
-          <TerminalPane key={serial} serial={serial} />
+          <TerminalTabs key={serial} serial={serial} />
         ) : (
           <SnippetsPane serial={serial} />
         )}

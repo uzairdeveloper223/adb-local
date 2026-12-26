@@ -1,4 +1,13 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import {
+  accessSync,
+  constants,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { dirname, join } from 'node:path'
 import { DEFAULT_ADB_PORT } from '@shared/constants'
 import { settingsPatchSchema } from '@shared/ipc'
@@ -35,6 +44,15 @@ export const BUILTIN_SNIPPETS: Snippet[] = [
   },
   { id: 'builtin:uptime', name: 'Uptime', command: 'uptime', builtin: true },
 ]
+
+/** Create the folder if needed and verify that the current user can write to it. */
+export function ensureWritableDirectory(dir: string): void {
+  const target = dir.trim()
+  if (!target) throw new Error('The folder path is empty.')
+  mkdirSync(target, { recursive: true })
+  if (!statSync(target).isDirectory()) throw new Error('The path is not a directory.')
+  accessSync(target, constants.W_OK)
+}
 
 export class SettingsStore {
   private readonly file: string

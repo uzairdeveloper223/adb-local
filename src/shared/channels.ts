@@ -41,6 +41,7 @@ export const IPC = {
   terminalData: 'terminal:data',
   terminalExit: 'terminal:exit',
   shellRun: 'shell:run',
+  shellRunCancel: 'shell:run-cancel',
 
   logcatStart: 'logcat:start',
   logcatStop: 'logcat:stop',
@@ -57,6 +58,8 @@ export const IPC = {
   fastbootWipe: 'fastboot:wipe',
   fastbootUnlock: 'fastboot:unlock',
   fastbootLock: 'fastboot:lock',
+
+  diagnosticsRun: 'diagnostics:run',
 
   updateCheck: 'update:check',
 } as const

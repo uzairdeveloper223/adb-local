@@ -34,12 +34,12 @@ const ACTIONS: Record<string, Omit<DestructiveActionInfo, 'action'>> = {
   'fastboot:boot': {
     title: 'Boot image temporarily',
     consequence: 'Boots the selected image once without flashing it. The device restarts.',
-    requiresTypedSerial: false,
+    requiresTypedSerial: true,
   },
   'fastboot:set-active': {
     title: 'Change active slot',
     consequence: 'Switches the slot the bootloader boots from on the next start.',
-    requiresTypedSerial: false,
+    requiresTypedSerial: true,
   },
   'fastboot:reboot': {
     title: 'Reboot device',

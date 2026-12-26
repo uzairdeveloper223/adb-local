@@ -34,6 +34,7 @@ export interface AdbExecOptions {
   timeoutMs?: number
   input?: string
   cwd?: string
+  signal?: AbortSignal
 }
 
 /** Run the bundled adb on the app's own server port. */
@@ -47,17 +48,24 @@ export function adbExec(
     ...(options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
     ...(options.input !== undefined ? { input: options.input } : {}),
     ...(options.cwd !== undefined ? { cwd: options.cwd } : {}),
+    ...(options.signal !== undefined ? { signal: options.signal } : {}),
   })
 }
 
-export async function listAdbDevices(port: number): Promise<Device[]> {
-  const result = await adbExec(['devices', '-l'], port, { timeoutMs: 8000 })
+export async function listAdbDevices(port: number, signal?: AbortSignal): Promise<Device[]> {
+  const result = await adbExec(['devices', '-l'], port, {
+    timeoutMs: 8000,
+    ...(signal ? { signal } : {}),
+  })
   if (!result.ok && !result.stdout) return []
   return parseAdbDevices(result.stdout)
 }
 
-export async function mdnsServices(port: number): Promise<MdnsService[]> {
-  const result = await adbExec(['mdns', 'services'], port, { timeoutMs: 8000 })
+export async function mdnsServices(port: number, signal?: AbortSignal): Promise<MdnsService[]> {
+  const result = await adbExec(['mdns', 'services'], port, {
+    timeoutMs: 8000,
+    ...(signal ? { signal } : {}),
+  })
   return result.ok ? parseMdnsServices(result.stdout) : []
 }
 
@@ -112,9 +120,13 @@ export async function adbConnect(
   port: number,
   host: string,
   tcpPort: number,
+  signal?: AbortSignal,
 ): Promise<AdbOpResult & { address: string }> {
   const address = formatHostPort(host, tcpPort)
-  const raw = await adbExec(['connect', address], port, { timeoutMs: 15_000 })
+  const raw = await adbExec(['connect', address], port, {
+    timeoutMs: 15_000,
+    ...(signal ? { signal } : {}),
+  })
   const parsed = parseAdbConnectOutput(`${raw.stdout}\n${raw.stderr}`)
   return { ok: raw.ok && parsed.ok, message: parsed.message, raw, address }
 }
@@ -167,8 +179,12 @@ export async function adbPair(
   port: number,
   address: string,
   code: string,
+  signal?: AbortSignal,
 ): Promise<AdbOpResult & { address: string }> {
-  const raw = await adbExec(['pair', address, code], port, { timeoutMs: 30_000 })
+  const raw = await adbExec(['pair', address, code], port, {
+    timeoutMs: 30_000,
+    ...(signal ? { signal } : {}),
+  })
   const parsed = parseAdbPairOutput(`${raw.stdout}\n${raw.stderr}`)
   return { ok: parsed.ok, message: parsed.message, raw, address }
 }
