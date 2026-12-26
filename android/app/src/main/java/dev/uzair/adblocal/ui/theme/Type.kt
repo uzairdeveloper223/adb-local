@@ -2,47 +2,105 @@ package dev.uzair.adblocal.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import dev.uzair.adblocal.R
 
-/**
- * Type roles from docs/BRAND.md. The bundled Instrument Sans and JetBrains
- * Mono files are added in a later milestone; the system families follow the
- * same sans and mono split for now.
- */
+/** Instrument Sans Variable, bundled under SIL OFL 1.1 (see res/raw). */
+val InstrumentSans =
+  FontFamily(
+    Font(R.font.instrument_sans_variable, weight = FontWeight.Normal),
+    Font(R.font.instrument_sans_variable, weight = FontWeight.Medium),
+    Font(R.font.instrument_sans_variable, weight = FontWeight.SemiBold),
+    Font(R.font.instrument_sans_variable, weight = FontWeight.Bold),
+  )
+
+/** JetBrains Mono Variable, bundled under SIL OFL 1.1 (see res/raw). */
+val JetBrainsMono =
+  FontFamily(
+    Font(R.font.jetbrains_mono_variable, weight = FontWeight.Normal),
+    Font(R.font.jetbrains_mono_variable, weight = FontWeight.Medium),
+    Font(R.font.jetbrains_mono_variable, weight = FontWeight.SemiBold),
+  )
+
+/** Type roles from docs/BRAND.md. */
 val AdbLocalTypography = Typography(
   headlineMedium = TextStyle(
-    fontFamily = FontFamily.SansSerif,
+    fontFamily = InstrumentSans,
     fontWeight = FontWeight.SemiBold,
-    fontSize = 24.sp,
-    lineHeight = 30.sp,
-    letterSpacing = (-0.02).sp,
+    fontSize = 28.sp,
+    lineHeight = 34.sp,
+    letterSpacing = (-0.56).sp,
   ),
   titleMedium = TextStyle(
-    fontFamily = FontFamily.SansSerif,
+    fontFamily = InstrumentSans,
     fontWeight = FontWeight.SemiBold,
     fontSize = 18.sp,
     lineHeight = 24.sp,
-    letterSpacing = (-0.02).sp,
+    letterSpacing = (-0.36).sp,
+  ),
+  titleSmall = TextStyle(
+    fontFamily = InstrumentSans,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 15.sp,
+    lineHeight = 20.sp,
+    letterSpacing = (-0.3).sp,
   ),
   bodyLarge = TextStyle(
-    fontFamily = FontFamily.SansSerif,
+    fontFamily = InstrumentSans,
     fontWeight = FontWeight.Normal,
     fontSize = 13.sp,
     lineHeight = 20.sp,
   ),
+  bodyMedium = TextStyle(
+    fontFamily = InstrumentSans,
+    fontWeight = FontWeight.Normal,
+    fontSize = 13.sp,
+    lineHeight = 18.sp,
+  ),
   bodySmall = TextStyle(
-    fontFamily = FontFamily.SansSerif,
+    fontFamily = InstrumentSans,
     fontWeight = FontWeight.Normal,
     fontSize = 12.sp,
     lineHeight = 16.sp,
   ),
+  labelLarge = TextStyle(
+    fontFamily = InstrumentSans,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 13.sp,
+    lineHeight = 18.sp,
+    letterSpacing = (-0.13).sp,
+  ),
+  labelMedium = TextStyle(
+    fontFamily = JetBrainsMono,
+    fontWeight = FontWeight.Medium,
+    fontSize = 12.sp,
+    lineHeight = 16.sp,
+  ),
   labelSmall = TextStyle(
-    fontFamily = FontFamily.Monospace,
+    fontFamily = JetBrainsMono,
     fontWeight = FontWeight.Medium,
     fontSize = 11.sp,
     lineHeight = 16.sp,
     letterSpacing = 0.66.sp,
   ),
+)
+
+/** Mono text for commands, serials and output. */
+val MonoStyle = TextStyle(
+  fontFamily = JetBrainsMono,
+  fontWeight = FontWeight.Normal,
+  fontSize = 12.sp,
+  lineHeight = 18.sp,
+)
+
+/** Uppercase micro label: mono, 11sp, tracked. */
+val MicroLabelStyle = TextStyle(
+  fontFamily = JetBrainsMono,
+  fontWeight = FontWeight.Medium,
+  fontSize = 11.sp,
+  lineHeight = 16.sp,
+  letterSpacing = 0.66.sp,
 )
