@@ -7,13 +7,12 @@ No accounts. No telemetry. No cloud. All data stays on your computer.
 
 ## Status
 
-Version 0.1.0 is prepared for release. The desktop app builds a Linux x86_64
-AppImage and the Android app (arm64-v8a, Android 11+) builds a minified
-release APK. Automated desktop and Android checks pass on Node 24 and JDK 21.
+ADB Local 0.1.0 is out for Linux x86_64 as an AppImage, with an Android
+companion app for arm64-v8a devices running Android 11 or newer. The desktop
+app is the primary target; the Android app is newer, so mirroring and Local
+mode are still in beta.
 
-The real-device pass in [docs/testing.md](docs/testing.md) is still the last
-gate: mirroring, Local mode and 16 KB-page devices need a check on real
-hardware. Project page: <https://uzairdeveloper223.github.io/adb-local/>.
+Website: <https://uzairdeveloper223.github.io/adb-local/>.
 
 ## Features
 

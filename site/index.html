@@ -396,11 +396,9 @@ pnpm fetch:android
 cd android
 ANDROID_HOME="$HOME/Android/Sdk" ./gradlew :app:testDebugUnitTest :app:assembleDebug</code></pre>
           <p class="note">
-            Automated checks cover the desktop app and the Android core with fake binaries.
-            Real-device checks are tracked in the
-            <a href="https://github.com/uzairdeveloper223/adb-local/blob/main/docs/testing.md"
-              >manual test matrix</a
-            >.
+            0.1.0 is an early release. The desktop app is covered by automated build and UI
+            checks, and the Android core by unit tests. If something misbehaves on your hardware,
+            <a href="https://github.com/uzairdeveloper223/adb-local/issues">open an issue</a>.
           </p>
           <p class="note">
             Desktop requires Linux x86_64 and Node.js 24 for development. Android builds need JDK
