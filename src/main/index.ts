@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { join, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { PRODUCT_NAME } from '@shared/constants'
-import { app, BrowserWindow, net, protocol, session, shell } from 'electron'
+import { app, BrowserWindow, dialog, net, protocol, session, shell } from 'electron'
 import { killServer, startServer } from './adb'
 import { registerIpc } from './ipc'
 import { LogcatService } from './logcat'
@@ -135,13 +135,27 @@ if (!app.requestSingleInstanceLock()) {
       })
     }
 
-    // Camera is only granted to this app's own window (QR scanning on Connect).
-    session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
-      callback(permission === 'media' && webContents === mainWindow?.webContents)
-    })
-    session.defaultSession.setPermissionCheckHandler((webContents, permission) => {
-      return permission === 'media' && webContents === mainWindow?.webContents
-    })
+    // Camera is only granted to this app's own window (QR scanning on Connect),
+    // and only for video capture. Microphone and other media requests are denied.
+    session.defaultSession.setPermissionRequestHandler(
+      (webContents, permission, callback, details) => {
+        if (permission !== 'media' || webContents !== mainWindow?.webContents) {
+          callback(false)
+          return
+        }
+        const mediaTypes = (details as { mediaTypes?: Array<'video' | 'audio'> }).mediaTypes ?? []
+        callback(mediaTypes.length > 0 && mediaTypes.every((type) => type === 'video'))
+      },
+    )
+    session.defaultSession.setPermissionCheckHandler(
+      (webContents, permission, _origin, details) => {
+        return (
+          permission === 'media' &&
+          webContents === mainWindow?.webContents &&
+          details.mediaType !== 'audio'
+        )
+      },
+    )
 
     const settings = new SettingsStore()
     const port = () => settings.get().adbPort
@@ -190,7 +204,14 @@ if (!app.requestSingleInstanceLock()) {
       await startServer(port())
       await snapshot.initialize()
       snapshot.start()
-    })()
+    })().catch((error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error)
+      console.error('ADB Local failed to start the adb server or load the initial snapshot:', error)
+      dialog.showErrorBox(
+        'ADB Local could not start',
+        `The private ADB server or device snapshot failed to start.\n\n${message}\n\nRestart the app, or open Settings to check the bundled tools.`,
+      )
+    })
   })
 
   app.on('window-all-closed', () => {
