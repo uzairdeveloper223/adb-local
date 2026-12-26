@@ -103,6 +103,30 @@ class PairingFlowTest {
   }
 
   @Test
+  fun localModePairsWithOwnServiceOverLoopback() = runBlocking {
+    val captured = mutableListOf<String>()
+    val flow =
+      workflow(
+        mdns = { listOf(pairingService, connectService) },
+        pair = { address, code ->
+          captured += "pair $address $code"
+          AdbOpResult(true, "paired", "Successfully paired to $address [guid=adb-PHONE-abc]")
+        },
+        connect = { address ->
+          captured += "connect $address"
+          AdbOpResult(true, "connected")
+        },
+        devices = { listOf(AdbDevice("127.0.0.1:37001", DeviceState.READY, "device", Transport.TCP)) },
+      )
+    val outcome = flow.run(PairingInput(code = "123456", serviceName = "adb-PHONE-abc", loopback = true)) {}
+    assertTrue(outcome.connected)
+    assertEquals(
+      listOf("pair 127.0.0.1:37000 123456", "connect 127.0.0.1:37001"),
+      captured,
+    )
+  }
+
+  @Test
   fun pairedWithoutConnectServiceIsNotAFailure() = runBlocking {
     var now = 0L
     val flow =

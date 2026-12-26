@@ -129,7 +129,7 @@ class PairingWorkflow(
           detail = "Not advertised",
         )
       }
-      address = pairingService.address
+      address = if (input.loopback) "127.0.0.1:${pairingService.port}" else pairingService.address
       instance = pairingService.instance
       progress =
         progress.copy(
