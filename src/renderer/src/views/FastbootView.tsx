@@ -116,7 +116,7 @@ export function FastbootView() {
     }
   }
 
-  const confirm = async () => {
+  const confirm = async (typed: string) => {
     if (!pending || !serial) return
     switch (pending.kind) {
       case 'flash': {
@@ -128,7 +128,7 @@ export function FastbootView() {
               partition: partition.trim(),
               imagePath: flashFile.path,
               sha256: flashFile.sha256,
-              confirmSerial: serial,
+              confirmSerial: typed,
               ...(slot ? { slot } : {}),
             }),
           (result) => result.message ?? 'Flash finished.',
@@ -138,33 +138,33 @@ export function FastbootView() {
       case 'boot': {
         if (!bootFile) return
         await run(
-          () => bridge().fastbootBoot(serial, bootFile.path, bootFile.sha256, serial),
+          () => bridge().fastbootBoot(serial, bootFile.path, bootFile.sha256, typed),
           (result) => result.message ?? 'Boot image sent.',
         )
         break
       }
       case 'wipe':
         await run(
-          () => bridge().fastbootWipe(serial, serial),
+          () => bridge().fastbootWipe(serial, typed),
           (result) => result.message ?? 'User data wiped.',
         )
         break
       case 'unlock':
         await run(
-          () => bridge().fastbootUnlock(serial, serial),
+          () => bridge().fastbootUnlock(serial, typed),
           (result) => result.message ?? 'Unlock requested.',
         )
         break
       case 'lock':
         await run(
-          () => bridge().fastbootLock(serial, serial),
+          () => bridge().fastbootLock(serial, typed),
           (result) => result.message ?? 'Lock requested.',
         )
         break
       case 'set-active':
         if (!pending.slot) return
         await run(
-          () => bridge().fastbootSetActive(serial, pending.slot as SlotChoice, serial),
+          () => bridge().fastbootSetActive(serial, pending.slot as SlotChoice, typed),
           (result) => result.message ?? `Active slot set to ${pending.slot}.`,
         )
         break
@@ -605,9 +605,9 @@ export function FastbootView() {
         confirmLabel={confirmLabel}
         busy={busy}
         onCancel={() => setPending(null)}
-        onConfirm={() => {
+        onConfirm={(typed) => {
           if (confirmDisabled) return
-          void confirm()
+          void confirm(typed)
         }}
       />
     </div>

@@ -494,7 +494,7 @@ export function TypedConfirmModal({
   confirmLabel: string
   busy?: boolean
   onCancel: () => void
-  onConfirm: () => void
+  onConfirm: (typed: string) => void
 }) {
   const [typed, setTyped] = useState('')
   const info = describeDestructiveAction(action)
@@ -516,7 +516,11 @@ export function TypedConfirmModal({
           <Button variant="default" onClick={onCancel} disabled={busy}>
             Cancel
           </Button>
-          <Button variant="primary" disabled={!matches || busy || !serial} onClick={onConfirm}>
+          <Button
+            variant="primary"
+            disabled={!matches || busy || !serial}
+            onClick={() => onConfirm(typed)}
+          >
             {busy ? 'Working...' : confirmLabel}
           </Button>
         </>
