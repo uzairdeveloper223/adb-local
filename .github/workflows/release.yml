@@ -57,3 +57,80 @@ jobs:
             dist/latest-linux.yml
           generate_release_notes: true
           fail_on_unmatched_files: true
+
+  android:
+    name: Build and publish Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform and build tools
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install native tooling
+        run: sudo apt-get update && sudo apt-get install -y patchelf
+
+      - name: Fetch pinned adb and scrcpy-server
+        run: node scripts/fetch-android-binaries.mjs
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build APK
+        working-directory: android
+        env:
+          ADBLOCAL_KEYSTORE_BASE64: ${{ secrets.ADBLOCAL_KEYSTORE_BASE64 }}
+          ADBLOCAL_KEYSTORE_FILE: ${{ runner.temp }}/adblocal-release.jks
+          ADBLOCAL_KEYSTORE_PASSWORD: ${{ secrets.ADBLOCAL_KEYSTORE_PASSWORD }}
+          ADBLOCAL_KEY_ALIAS: ${{ secrets.ADBLOCAL_KEY_ALIAS }}
+          ADBLOCAL_KEY_PASSWORD: ${{ secrets.ADBLOCAL_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ADBLOCAL_KEYSTORE_BASE64" ]; then
+            echo "$ADBLOCAL_KEYSTORE_BASE64" | base64 -d > "$ADBLOCAL_KEYSTORE_FILE"
+          fi
+          if [ -f "$ADBLOCAL_KEYSTORE_FILE" ]; then
+            ./gradlew :app:assembleRelease --console=plain
+            APK=app/build/outputs/apk/release/app-release.apk
+            NAME="ADB-Local-${GITHUB_REF_NAME#v}-arm64-v8a.apk"
+          else
+            echo "No signing keystore secret is configured; falling back to a debug-signed APK."
+            ./gradlew :app:assembleDebug --console=plain
+            APK=app/build/outputs/apk/debug/app-debug.apk
+            NAME="ADB-Local-${GITHUB_REF_NAME#v}-arm64-v8a-debug.apk"
+          fi
+          mkdir -p ../android-dist
+          cp "$APK" "../android-dist/$NAME"
+          echo "APK_NAME=$NAME" >> "$GITHUB_ENV"
+
+      - name: Write APK checksum
+        run: |
+          cd android-dist
+          sha256sum "$APK_NAME" > SHA256SUMS-android
+          cat SHA256SUMS-android
+
+      - name: Publish Android assets to GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            android-dist/*.apk
+            android-dist/SHA256SUMS-android
+          generate_release_notes: true
+          fail_on_unmatched_files: true

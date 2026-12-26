@@ -16,6 +16,20 @@ android {
     versionName = "0.1.0"
   }
 
+  signingConfigs {
+    // Release signing is enabled when the keystore and credentials are provided
+    // through the environment (CI secrets). Local debug builds need nothing.
+    val keystorePath = System.getenv("ADBLOCAL_KEYSTORE_FILE")
+    if (!keystorePath.isNullOrBlank() && file(keystorePath).isFile) {
+      create("release") {
+        storeFile = file(keystorePath)
+        storePassword = System.getenv("ADBLOCAL_KEYSTORE_PASSWORD")
+        keyAlias = System.getenv("ADBLOCAL_KEY_ALIAS")
+        keyPassword = System.getenv("ADBLOCAL_KEY_PASSWORD")
+      }
+    }
+  }
+
   buildTypes {
     release {
       isMinifyEnabled = true
@@ -24,6 +38,7 @@ android {
         getDefaultProguardFile("proguard-android-optimize.txt"),
         "proguard-rules.pro",
       )
+      signingConfigs.findByName("release")?.let { signingConfig = it }
     }
   }
 
