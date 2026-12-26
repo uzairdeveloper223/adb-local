@@ -44,6 +44,17 @@ jobs:
       - name: Build app bundles
         run: pnpm build
 
+      - name: Download Electron runtime
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if node node_modules/electron/install.js; then
+              exit 0
+            fi
+            echo "Electron download failed (attempt $attempt); retrying"
+            sleep 10
+          done
+          exit 1
+
       - name: End-to-end tests
         run: xvfb-run -a pnpm test:e2e
 
