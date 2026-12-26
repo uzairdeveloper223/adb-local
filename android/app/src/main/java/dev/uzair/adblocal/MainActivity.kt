@@ -4,7 +4,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import dev.uzair.adblocal.ui.HomeScreen
+import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.uzair.adblocal.ui.AppRoot
+import dev.uzair.adblocal.ui.AppViewModel
 import dev.uzair.adblocal.ui.theme.AdbLocalTheme
 
 class MainActivity : ComponentActivity() {
@@ -13,7 +15,8 @@ class MainActivity : ComponentActivity() {
     enableEdgeToEdge()
     setContent {
       AdbLocalTheme {
-        HomeScreen()
+        val vm: AppViewModel = viewModel()
+        AppRoot(vm)
       }
     }
   }
