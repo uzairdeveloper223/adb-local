@@ -52,7 +52,7 @@ data class MdnsService(
   val port: Int,
 ) {
   val address: String
-    get() = "$host:$port"
+    get() = if (host.contains(':')) "[$host]:$port" else "$host:$port"
 }
 
 data class BatteryInfo(
