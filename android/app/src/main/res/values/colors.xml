@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Paper and Ink: Ink field with the Bone mark. -->
+  <color name="ink">#111110</color>
+  <color name="bone">#F2EFE6</color>
+</resources>

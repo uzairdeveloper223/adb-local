@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bracket mark from docs/BRAND.md: two brackets and a center square. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="108dp"
+  android:height="108dp"
+  android:viewportWidth="108"
+  android:viewportHeight="108">
+  <path
+    android:fillColor="#F2EFE6"
+    android:pathData="M42,34 H20 V74 H42 V67 H27 V41 H42 Z" />
+  <path
+    android:fillColor="#F2EFE6"
+    android:pathData="M66,34 H88 V74 H66 V67 H81 V41 H66 Z" />
+  <path
+    android:fillColor="#F2EFE6"
+    android:pathData="M49,49 H59 V59 H49 Z" />
+</vector>
