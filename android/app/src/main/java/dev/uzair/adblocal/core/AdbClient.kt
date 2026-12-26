@@ -1,5 +1,9 @@
 package dev.uzair.adblocal.core
 
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -176,15 +180,41 @@ class AdbClient(
         } catch (_: Exception) {
           return@withContext null
         }
-      val bytes = process.inputStream.use { it.readBytes() }
-      val finished = process.waitFor(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
+      // Drain both pipes and wait with a deadline; reading stdout first would
+      // block forever on a hung device and ignore the timeout.
+      val output = ByteArrayOutputStream()
+      val stdout =
+        thread(name = "adb-exec-out-stdout", isDaemon = true) {
+          try {
+            process.inputStream.use { it.copyTo(output) }
+          } catch (_: IOException) {
+            // The stream closes when the process is killed; callers see the timeout result.
+          }
+        }
+      val stderr =
+        thread(name = "adb-exec-out-stderr", isDaemon = true) {
+          try {
+            process.errorStream.use { it.readBytes() }
+          } catch (_: IOException) {
+            // Nothing useful to report from a killed process.
+          }
+        }
+      val finished =
+        try {
+          process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)
+        } catch (_: InterruptedException) {
+          Thread.currentThread().interrupt()
+          false
+        }
       if (!finished) {
         process.destroyForcibly()
-        null
-      } else if (process.exitValue() == 0) {
-        bytes
-      } else {
-        null
+        stdout.join(1000)
+        stderr.join(1000)
+        return@withContext null
       }
+      val exitCode = process.exitValue()
+      stdout.join(5000)
+      stderr.join(1000)
+      if (exitCode == 0) output.toByteArray() else null
     }
 }
