@@ -5,17 +5,26 @@ import { listFastbootDevices } from './fastboot'
 
 type Listener = (snapshot: Snapshot) => void
 
+interface QueuedRefresh {
+  full: boolean
+  waiters: Array<{
+    resolve: (snapshot: Snapshot) => void
+    reject: (error: unknown) => void
+  }>
+}
+
 /**
  * Polls adb (~2 s) and fastboot (~4 s) for connected devices and broadcasts a
  * snapshot only when something changed. Requests that arrive while a poll is
- * running are coalesced into one follow-up poll.
+ * running are coalesced into one follow-up poll, and every caller resolves
+ * with the snapshot from that follow-up poll (never the stale one).
  */
 export class SnapshotService {
   private snapshot: Snapshot
   private timer: NodeJS.Timeout | null = null
   private tick = 0
   private busy = false
-  private queued: { full: boolean } | null = null
+  private queued: QueuedRefresh | null = null
   private readonly listeners = new Set<Listener>()
 
   constructor(
@@ -50,7 +59,7 @@ export class SnapshotService {
   start(): void {
     if (this.timer) return
     this.timer = setInterval(() => {
-      void this.refresh()
+      void this.refresh().catch(() => undefined)
     }, this.intervalMs)
   }
 
@@ -68,8 +77,14 @@ export class SnapshotService {
   /** Refresh device lists now. `full` also refreshes server status and fastboot. */
   async refresh(full = false): Promise<Snapshot> {
     if (this.busy) {
-      this.queued = { full: full || (this.queued?.full ?? false) }
-      return this.snapshot
+      return new Promise<Snapshot>((resolve, reject) => {
+        if (!this.queued) {
+          this.queued = { full, waiters: [] }
+        } else {
+          this.queued.full = this.queued.full || full
+        }
+        this.queued.waiters.push({ resolve, reject })
+      })
     }
     this.busy = true
     try {
@@ -77,9 +92,22 @@ export class SnapshotService {
       while (this.queued) {
         const next = this.queued
         this.queued = null
-        await this.poll(next.full)
+        try {
+          await this.poll(next.full)
+        } catch (error) {
+          for (const waiter of next.waiters) waiter.reject(error)
+          throw error
+        }
+        for (const waiter of next.waiters) waiter.resolve(this.snapshot)
       }
       return this.snapshot
+    } catch (error) {
+      const queued = this.queued
+      this.queued = null
+      if (queued) {
+        for (const waiter of queued.waiters) waiter.reject(error)
+      }
+      throw error
     } finally {
       this.busy = false
     }
