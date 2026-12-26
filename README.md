@@ -24,15 +24,15 @@ pass in [docs/testing.md](docs/testing.md) before a release is claimed.
   surface in groups, presets, saved profiles, live command preview, session
   manager, device pickers and shortcut sheet.
 - **Shell** — tabbed `adb shell` via xterm.js and node-pty, built-in and user
-  snippets, one-shot commands with output.
+  snippets, one-shot commands with output and cancellation.
 - **Logcat** — live `logcat -v threadtime` stream, filter by level, tag and
   text, pause, clear, export.
 - **Fastboot** — `getvar` details, slot and unlock state, reboot, set active
   slot, slot-aware flash, temporary boot, unlock, lock and wipe. Destructive
   actions need the exact device serial typed and show the file hash.
 - **Settings** — light, dark and system theme, download folder, private ADB
-  server port, tool versions, udev helper command, manual update check and
-  license notes.
+  server port, tool versions, udev helper command, diagnostics report, manual
+  update check and license notes.
 
 ## Requirements
 

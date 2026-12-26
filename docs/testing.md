@@ -54,7 +54,7 @@ session (Wayland or X11) and bundled tool versions for each run.
 - [ ] "OTG" works over USB only.
 - [ ] "Record only" saves `recording.mp4` in the download folder.
 - [ ] "Audio only" plays phone audio on the computer.
-- [ ] List apps, displays and cameras fill the right fields.
+- [ ] List apps, displays, cameras, camera sizes and encoders fill the right fields.
 - [ ] Saved profiles apply and delete correctly.
 - [ ] Stop ends the scrcpy window and marks the session stopped.
 - [ ] Closing the scrcpy window updates the session list.
@@ -64,7 +64,7 @@ session (Wayland or X11) and bundled tool versions for each run.
 - [ ] Interactive tab accepts typing and shows output with PTY mode.
 - [ ] Resizing the window resizes the terminal; `stty size` follows.
 - [ ] Multiple tabs open against the same device.
-- [ ] One-shot command shows exit code and output.
+- [ ] One-shot command shows exit code and output; Cancel stops a running command.
 - [ ] Built-in snippets run; custom snippets save and delete.
 - [ ] Closing a tab ends its shell process.
 
@@ -73,6 +73,7 @@ session (Wayland or X11) and bundled tool versions for each run.
 - [ ] Start streams new entries within one second.
 - [ ] Level, tag and text filters narrow the view.
 - [ ] Pause keeps the buffer but stops the view from moving.
+- [ ] Auto-scroll follows new entries while enabled.
 - [ ] Clear empties the buffer.
 - [ ] Export writes a text file to the download folder.
 - [ ] The buffer stays capped at 5000 entries.
@@ -93,7 +94,8 @@ session (Wayland or X11) and bundled tool versions for each run.
 ## Settings and AppImage
 
 - [ ] Light, dark and system themes switch and follow the desktop.
-- [ ] Download folder change persists after restart.
+- [ ] Download folder change persists after restart; an unwritable path is refused.
+- [ ] Diagnostics reports tools, ADB server, mDNS, udev and the download folder, and copies as text.
 - [ ] ADB port change moves the private server and persists after restart.
 - [ ] Restart server works and updates the status bar.
 - [ ] Update check reaches GitHub, or shows the "no release" message.
