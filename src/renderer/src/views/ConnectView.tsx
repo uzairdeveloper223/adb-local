@@ -1,6 +1,7 @@
+import { parseAnsi } from '@shared/ansi'
 import { parseAdbQrPayload } from '@shared/pairing-qr'
 import type { MdnsService, PairingStepStatus } from '@shared/types'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { IconCamera, IconLink, IconQr, IconRefresh, IconWifi } from '../components/Icons'
 import { PageHeader } from '../components/Page'
 import { Button, Empty, Facts, Field, InlineNote, Input, StatusPill, Tabs } from '../components/ui'
@@ -371,6 +372,38 @@ function CodePanel() {
   )
 }
 
+/** Renders SGR colours (the adb QR uses white-on-black blocks) instead of raw escape codes. */
+function AnsiOutput({ text }: { text: string }) {
+  const segments = useMemo(() => {
+    let offset = 0
+    return parseAnsi(text).map((segment) => {
+      const item = { key: offset, text: segment.text, style: segment.style }
+      offset += segment.text.length
+      return item
+    })
+  }, [text])
+  return (
+    <>
+      {segments.map((segment) => {
+        const style = segment.style
+        if (!style) return <span key={segment.key}>{segment.text}</span>
+        return (
+          <span
+            key={segment.key}
+            style={{
+              color: style.fg,
+              backgroundColor: style.bg,
+              fontWeight: style.bold ? 700 : undefined,
+            }}
+          >
+            {segment.text}
+          </span>
+        )
+      })}
+    </>
+  )
+}
+
 function PcQrPanel() {
   const output = useApp((s) => s.pairQrOutput)
   const exit = useApp((s) => s.pairQrExit)
@@ -438,9 +471,9 @@ function PcQrPanel() {
       <section aria-label="adb pair --qr output" className="min-w-0">
         <pre
           ref={preRef}
-          className="max-h-80 overflow-auto border border-rule bg-transparent p-3 font-mono text-[11px] leading-4"
+          className="overflow-auto border border-rule bg-transparent p-3 font-mono text-[11px] leading-[1.2]"
         >
-          {output || 'The QR code and adb output will appear here.'}
+          {output ? <AnsiOutput text={output} /> : 'The QR code and adb output will appear here.'}
         </pre>
       </section>
     </div>

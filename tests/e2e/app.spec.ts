@@ -90,9 +90,12 @@ test('decodes a pairing QR image and pairs the phone', async () => {
 test('streams the PC pairing QR and cancels it', async () => {
   await page.getByRole('tab', { name: 'QR from computer' }).click()
   await page.getByRole('button', { name: 'Show pairing QR' }).click()
-  await expect(page.locator('section[aria-label="adb pair --qr output"]')).toContainText(
-    'Fake pairing QR',
-  )
+  const qrOutput = page.locator('section[aria-label="adb pair --qr output"]')
+  await expect(qrOutput).toContainText('Fake pairing QR')
+  await expect(qrOutput).toContainText('██████')
+  // ANSI colours are applied as styles, not shown as literal escape text.
+  await expect(qrOutput).not.toContainText('[97;40m')
+  await expect(qrOutput.locator('span[style*="background-color"]').first()).toBeVisible()
   await page.getByRole('button', { name: 'Cancel' }).click()
   await expect(page.getByRole('button', { name: 'Show pairing QR' })).toBeEnabled()
 })

@@ -44,6 +44,9 @@ case "$CMD" in
   pair)
     if [ "$1" = "--qr" ]; then
       echo "Fake pairing QR: scan with Android 17+ (test fixture)"
+      printf '\033[97;40m██████\033[0m\n'
+      printf '\033[97;40m█    █\033[0m\n'
+      printf '\033[97;40m██████\033[0m\n'
       sleep 20
     else
       echo "Successfully paired to $1 [guid=adb-R58M12ABCDE-PairXy]"
