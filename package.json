@@ -25,6 +25,7 @@
     "lint": "biome check .",
     "format": "biome format --write .",
     "fetch:binaries": "node scripts/fetch-binaries.mjs",
+    "fetch:android": "node scripts/fetch-android-binaries.mjs",
     "dist": "pnpm build && electron-builder --linux AppImage",
     "dist:dir": "pnpm build && electron-builder --linux dir"
   },

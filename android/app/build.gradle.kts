@@ -38,10 +38,24 @@ android {
 
   buildFeatures {
     compose = true
+    buildConfig = true
+  }
+
+  androidResources {
+    noCompress += "scrcpy-server"
   }
 
   packaging {
     resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+    jniLibs {
+      // libadb.so and its neighbours are prebuilt upstream binaries that are
+      // already stripped; never let AGP's NDK strip task rewrite them.
+      keepDebugSymbols += "**/*.so"
+      keepDebugSymbols += "**/*.so.*"
+      // adb is executed from nativeLibraryDir, so the libraries must be
+      // extracted at install time rather than mapped straight from the APK.
+      useLegacyPackaging = true
+    }
   }
 }
 
@@ -52,6 +66,17 @@ dependencies {
   implementation("androidx.compose.ui:ui")
   implementation("androidx.compose.ui:ui-tooling-preview")
   implementation("androidx.compose.material3:material3")
+  implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
+  implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
+
+  // Remote mode: CameraX preview + ZXing core for QR pairing, no Play Services.
+  val cameraX = "1.4.1"
+  implementation("androidx.camera:camera-core:$cameraX")
+  implementation("androidx.camera:camera-camera2:$cameraX")
+  implementation("androidx.camera:camera-lifecycle:$cameraX")
+  implementation("androidx.camera:camera-view:$cameraX")
+  implementation("com.google.zxing:core:3.5.3")
+
   debugImplementation("androidx.compose.ui:ui-tooling")
   testImplementation("junit:junit:4.13.2")
 }

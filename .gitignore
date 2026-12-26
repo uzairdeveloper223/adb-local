@@ -15,6 +15,8 @@ resources/bin/
 # Android (Gradle / Kotlin)
 android/.gradle/
 android/local.properties
+android/app/src/main/jniLibs/
+android/app/src/main/assets/
 android/**/build/
 android/.idea/
 *.apk
